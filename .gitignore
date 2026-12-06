@@ -1,0 +1,14 @@
+.gradle/
+**/build/
+local.properties
+.idea/
+*.iml
+gradle-8.11.1/
+gradle-8.11.1-bin.zip
+*.apk
+*.aab
+*.jks
+*.keystore
+.env
+secrets.properties
+key.properties
