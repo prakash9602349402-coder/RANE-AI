@@ -1,1 +1,20 @@
+// R@NE AI - Main JavaScript
+
+const startButton = document.getElementById("startButton");
+const statusText = document.getElementById("status");
+
+if (startButton) {
+    startButton.addEventListener("click", () => {
+        if (statusText) {
+            statusText.textContent = "R@NE AI सक्रिय है!";
+        }
+
+        startButton.textContent = "सक्रिय";
+        startButton.disabled = true;
+
+        console.log("R@NE AI Started Successfully");
+    });
+}
+
+console.log("R@NE AI System Loaded Successfully");
 
