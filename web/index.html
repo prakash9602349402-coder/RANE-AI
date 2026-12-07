@@ -1,78 +1,43 @@
+
 <!DOCTYPE html>
 <html lang="hi">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <meta name="theme-color" content="#080d1b">
+    <meta name="description" content="R@NE AI - आपका व्यक्तिगत AI सहायक">
+
     <title>R@NE AI</title>
-    <style>
-        * {
-            box-sizing: border-box;
-        }
 
-        body {
-            margin: 0;
-            min-height: 100vh;
-            background: #080d1b;
-            color: white;
-            font-family: Arial, sans-serif;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            text-align: center;
-        }
-
-        .container {
-            padding: 25px;
-            width: 100%;
-            max-width: 500px;
-        }
-
-        .logo {
-            font-size: 48px;
-            font-weight: bold;
-            color: #36c5ff;
-            letter-spacing: 3px;
-        }
-
-        .subtitle {
-            color: #aab7d0;
-            margin-top: 12px;
-        }
-
-        button {
-            margin-top: 35px;
-            padding: 15px 40px;
-            border: 1px solid #36c5ff;
-            border-radius: 30px;
-            background: #102b45;
-            color: white;
-            font-size: 17px;
-        }
-
-        #status {
-            margin-top: 25px;
-            color: #36c5ff;
-        }
-    </style>
+    <link rel="stylesheet" href="style.css">
 </head>
+
 <body>
-    <div class="container">
+
+    <main class="container">
+
         <div class="logo">R@NE AI</div>
+
         <h2>आपका AI सहायक</h2>
+
         <p class="subtitle">
             एक साझा दिमाग, Android और Web के लिए।
         </p>
-        <button onclick="startAI()">शुरू करें</button>
-        <p id="status">R@NE AI तैयार हो रहा है...</p>
-    </div>
 
-    <script>
-        function startAI() {
-            document.getElementById("status").innerText =
-                "R@NE AI का स्वागत है!";
-        }
-    </script>
+        <button id="startButton" onclick="startAI()">
+            शुरू करें
+        </button>
+
+        <p id="status">
+            R@NE AI तैयार हो रहा है...
+        </p>
+
+    </main>
+
+    <script src="script.js"></script>
+
 </body>
 </html>
+
 
