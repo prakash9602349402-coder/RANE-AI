@@ -1,18 +1,23 @@
-
 package com.rane.ai
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -29,9 +34,14 @@ private enum class RaneScreen {
     WELCOME, HOME, CHAT, VOICE, SETTINGS
 }
 
+private data class ChatMessage(
+    val text: String,
+    val isUser: Boolean
+)
+
 @Composable
 private fun RaneAIApp() {
-    var currentScreen by remember {
+    var screen by remember {
         mutableStateOf(RaneScreen.WELCOME)
     }
 
@@ -40,34 +50,30 @@ private fun RaneAIApp() {
             modifier = Modifier.fillMaxSize(),
             color = Color(0xFFFFF8FE)
         ) {
-            when (currentScreen) {
+            when (screen) {
                 RaneScreen.WELCOME -> WelcomeScreen {
-                    currentScreen = RaneScreen.HOME
+                    screen = RaneScreen.HOME
                 }
 
                 RaneScreen.HOME -> DashboardScreen(
-                    onChat = { currentScreen = RaneScreen.CHAT },
-                    onVoice = { currentScreen = RaneScreen.VOICE },
-                    onSettings = { currentScreen = RaneScreen.SETTINGS }
+                    onChat = { screen = RaneScreen.CHAT },
+                    onVoice = { screen = RaneScreen.VOICE },
+                    onSettings = { screen = RaneScreen.SETTINGS }
                 )
 
-                RaneScreen.CHAT -> FeatureScreen(
-                    title = "AI Chat",
-                    description = "यहाँ AI से बातचीत करने की सुविधा जोड़ी जाएगी।",
-                    onBack = { currentScreen = RaneScreen.HOME }
-                )
+                RaneScreen.CHAT -> ChatScreen {
+                    screen = RaneScreen.HOME
+                }
 
                 RaneScreen.VOICE -> FeatureScreen(
-                    title = "Voice Assistant",
-                    description = "यहाँ आवाज पहचानने और बोलकर जवाब देने की सुविधा जोड़ी जाएगी।",
-                    onBack = { currentScreen = RaneScreen.HOME }
-                )
+                    "Voice Assistant",
+                    "यहाँ आवाज पहचानने और बोलकर जवाब देने की सुविधा जोड़ी जाएगी।"
+                ) { screen = RaneScreen.HOME }
 
                 RaneScreen.SETTINGS -> FeatureScreen(
-                    title = "Settings",
-                    description = "यहाँ R@NE AI की सेटिंग और नियंत्रण मिलेंगे।",
-                    onBack = { currentScreen = RaneScreen.HOME }
-                )
+                    "Settings",
+                    "यहाँ R@NE AI की सेटिंग और नियंत्रण मिलेंगे।"
+                ) { screen = RaneScreen.HOME }
             }
         }
     }
@@ -76,28 +82,25 @@ private fun RaneAIApp() {
 @Composable
 private fun WelcomeScreen(onStart: () -> Unit) {
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(24.dp),
+        modifier = Modifier.fillMaxSize().padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
         Text(
-            text = "R@NE AI",
+            "R@NE AI",
             fontSize = 38.sp,
-            fontWeight = FontWeight.Bold,
-            color = Color(0xFF211D29)
+            fontWeight = FontWeight.Bold
         )
 
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(Modifier.height(24.dp))
 
         Text(
-            text = "आपका AI सहायक तैयार हो रहा है",
+            "आपका AI सहायक तैयार हो रहा है",
             fontSize = 20.sp,
             fontWeight = FontWeight.SemiBold
         )
 
-        Spacer(modifier = Modifier.height(48.dp))
+        Spacer(Modifier.height(48.dp))
 
         Button(
             onClick = onStart,
@@ -106,14 +109,7 @@ private fun WelcomeScreen(onStart: () -> Unit) {
                 containerColor = Color(0xFF6745AC)
             )
         ) {
-            Text(
-                text = "शुरू करें",
-                fontSize = 18.sp,
-                modifier = Modifier.padding(
-                    horizontal = 18.dp,
-                    vertical = 6.dp
-                )
-            )
+            Text("शुरू करें", fontSize = 18.sp)
         }
     }
 }
@@ -125,53 +121,30 @@ private fun DashboardScreen(
     onSettings: () -> Unit
 ) {
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(22.dp),
+        modifier = Modifier.fillMaxSize().padding(22.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(Modifier.height(24.dp))
 
         Text(
-            text = "R@NE AI",
+            "R@NE AI",
             fontSize = 34.sp,
             fontWeight = FontWeight.Bold,
             color = Color(0xFF6745AC)
         )
 
-        Text(
-            text = "आपका व्यक्तिगत AI सहायक",
-            fontSize = 17.sp,
-            color = Color.DarkGray
-        )
+        Text("आपका व्यक्तिगत AI सहायक", fontSize = 17.sp)
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(Modifier.height(12.dp))
 
-        DashboardCard(
-            symbol = "💬",
-            title = "AI Chat",
-            description = "AI से बातचीत करें",
-            onClick = onChat
-        )
+        DashboardCard("💬", "AI Chat", "AI से बातचीत करें", onChat)
+        DashboardCard("🎙️", "Voice Assistant", "आवाज़ से सहायक चलाएँ", onVoice)
+        DashboardCard("⚙️", "Settings", "सहायक की सेटिंग", onSettings)
 
-        DashboardCard(
-            symbol = "🎙️",
-            title = "Voice Assistant",
-            description = "आवाज़ से सहायक चलाएँ",
-            onClick = onVoice
-        )
-
-        DashboardCard(
-            symbol = "⚙️",
-            title = "Settings",
-            description = "सहायक की सेटिंग",
-            onClick = onSettings
-        )
-
-        Spacer(modifier = Modifier.weight(1f))
+        Spacer(Modifier.weight(1f))
 
         Text(
-            text = "R@NE AI • Version 1.0",
+            "R@NE AI • Version 1.0",
             modifier = Modifier.align(Alignment.CenterHorizontally),
             color = Color.Gray,
             fontSize = 13.sp
@@ -187,51 +160,161 @@ private fun DashboardCard(
     onClick: () -> Unit
 ) {
     Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { onClick() },
+        modifier = Modifier.fillMaxWidth().clickable { onClick() },
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = Color.White
-        ),
-        elevation = CardDefaults.cardElevation(
-            defaultElevation = 3.dp
-        )
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        elevation = CardDefaults.cardElevation(3.dp)
     ) {
         Row(
             modifier = Modifier.padding(20.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = symbol,
-                fontSize = 32.sp
-            )
+            Text(symbol, fontSize = 32.sp)
+            Spacer(Modifier.width(18.dp))
 
-            Spacer(modifier = Modifier.width(18.dp))
-
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    fontSize = 19.sp,
-                    fontWeight = FontWeight.Bold
-                )
-
-                Spacer(modifier = Modifier.height(4.dp))
-
-                Text(
-                    text = description,
-                    fontSize = 14.sp,
-                    color = Color.Gray
-                )
+            Column(Modifier.weight(1f)) {
+                Text(title, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                Text(description, fontSize = 14.sp, color = Color.Gray)
             }
 
-            Text(
-                text = "›",
-                fontSize = 30.sp,
-                color = Color(0xFF6745AC)
-            )
+            Text("›", fontSize = 30.sp, color = Color(0xFF6745AC))
         }
     }
+}
+
+@Composable
+private fun ChatScreen(onBack: () -> Unit) {
+    val messages = remember {
+        mutableStateListOf(
+            ChatMessage(
+                "नमस्कार! मैं R@NE AI हूँ। आपकी क्या सहायता कर सकता हूँ?",
+                false
+            )
+        )
+    }
+
+    var input by remember { mutableStateOf("") }
+
+    Column(
+        modifier = Modifier.fillMaxSize()
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(Color(0xFF6745AC))
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                "‹",
+                color = Color.White,
+                fontSize = 32.sp,
+                modifier = Modifier.clickable { onBack() }
+            )
+
+            Spacer(Modifier.width(16.dp))
+
+            Column {
+                Text(
+                    "R@NE AI Chat",
+                    color = Color.White,
+                    fontSize = 21.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Text("आपका AI सहायक", color = Color.White)
+            }
+        }
+
+        LazyColumn(
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            items(messages) { message ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = if (message.isUser)
+                        Arrangement.End else Arrangement.Start
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .widthIn(max = 300.dp)
+                            .background(
+                                if (message.isUser)
+                                    Color(0xFF6745AC)
+                                else
+                                    Color.White,
+                                RoundedCornerShape(16.dp)
+                            )
+                            .padding(14.dp)
+                    ) {
+                        Text(
+                            message.text,
+                            color = if (message.isUser)
+                                Color.White else Color.DarkGray,
+                            fontSize = 16.sp
+                        )
+                    }
+                }
+            }
+        }
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(Color.White)
+                .padding(10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            OutlinedTextField(
+                value = input,
+                onValueChange = { input = it },
+                modifier = Modifier.weight(1f),
+                placeholder = { Text("अपना संदेश लिखें...") },
+                shape = RoundedCornerShape(24.dp),
+                maxLines = 4,
+                keyboardOptions = KeyboardOptions(
+                    imeAction = ImeAction.Send
+                ),
+                keyboardActions = KeyboardActions(
+                    onSend = {
+                        if (input.isNotBlank()) {
+                            sendChatMessage(input, messages)
+                            input = ""
+                        }
+                    }
+                )
+            )
+
+            Spacer(Modifier.width(8.dp))
+
+            Button(
+                onClick = {
+                    if (input.isNotBlank()) {
+                        sendChatMessage(input, messages)
+                        input = ""
+                    }
+                },
+                shape = RoundedCornerShape(50.dp),
+                contentPadding = PaddingValues(14.dp)
+            ) {
+                Text("➤", fontSize = 20.sp)
+            }
+        }
+    }
+}
+
+private fun sendChatMessage(
+    text: String,
+    messages: MutableList<ChatMessage>
+) {
+    messages.add(ChatMessage(text, true))
+    messages.add(
+        ChatMessage(
+            "आपका संदेश प्राप्त हुआ। वास्तविक AI इंजन अभी जोड़ा जाना बाकी है।",
+            false
+        )
+    )
 }
 
 @Composable
@@ -241,32 +324,23 @@ private fun FeatureScreen(
     onBack: () -> Unit
 ) {
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(24.dp),
+        modifier = Modifier.fillMaxSize().padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
         Text(
-            text = title,
+            title,
             fontSize = 30.sp,
             fontWeight = FontWeight.Bold,
             color = Color(0xFF6745AC)
         )
 
-        Spacer(modifier = Modifier.height(20.dp))
-
-        Text(
-            text = description,
-            fontSize = 17.sp,
-            lineHeight = 26.sp
-        )
-
-        Spacer(modifier = Modifier.height(36.dp))
+        Spacer(Modifier.height(20.dp))
+        Text(description, fontSize = 17.sp)
+        Spacer(Modifier.height(36.dp))
 
         Button(onClick = onBack) {
             Text("वापस Dashboard पर जाएँ")
         }
     }
 }
-
