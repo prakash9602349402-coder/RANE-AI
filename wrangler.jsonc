@@ -1,1 +1,9 @@
+{
+  "$schema": "https://developers.cloudflare.com/workers/wrangler/schema.json",
+  "name": "rane-ai",
+  "compatibility_date": "2026-12-09",
+  "assets": {
+    "directory": "./web"
+  }
+}
 
