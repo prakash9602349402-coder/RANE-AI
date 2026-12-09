@@ -1,20 +1,11 @@
-// R@NE AI - Main JavaScript
-
-const startButton = document.getElementById("startButton");
-const statusText = document.getElementById("status");
-
-if (startButton) {
-    startButton.addEventListener("click", () => {
-        if (statusText) {
-            statusText.textContent = "R@NE AI सक्रिय है!";
-        }
-
-        startButton.textContent = "सक्रिय";
-        startButton.disabled = true;
-
-        console.log("R@NE AI Started Successfully");
-    });
+{
+  "name": "R@NE AI",
+  "short_name": "R@NE AI",
+  "description": "आपका व्यक्तिगत AI सहायक",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#080d1b",
+  "theme_color": "#080d1b",
+  "orientation": "portrait"
 }
-
-console.log("R@NE AI System Loaded Successfully");
-
