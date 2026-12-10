@@ -350,3 +350,183 @@ private fun ChatScreen(
                 )
             }
         }
+        LazyColumn(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            items(messages) { message ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = if (message.isUser) {
+                        Arrangement.End
+                    } else {
+                        Arrangement.Start
+                    }
+                ) {
+                    Surface(
+                        color = if (message.isUser) purple else Color(0xFF252A35),
+                        shape = RoundedCornerShape(16.dp),
+                        modifier = Modifier.widthIn(max = 300.dp)
+                    ) {
+                        Text(
+                            text = message.text,
+                            color = Color.White,
+                            modifier = Modifier.padding(12.dp)
+                        )
+                    }
+                }
+            }
+
+            if (isLoading) {
+                item {
+                    CircularProgressIndicator(
+                        color = purple,
+                        modifier = Modifier.size(28.dp)
+                    )
+                }
+            }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            OutlinedTextField(
+                value = inputText,
+                onValueChange = { inputText = it },
+                modifier = Modifier.weight(1f),
+                placeholder = {
+                    Text("अपना संदेश लिखें...")
+                },
+                maxLines = 4
+            )
+
+            Spacer(modifier = Modifier.width(8.dp))
+
+            Button(
+                onClick = {
+                    val text = inputText.trim()
+                    if (text.isNotEmpty() && !isLoading) {
+                        inputText = ""
+                        sendChatMessage(text, messages) {
+                            isLoading = it
+                        }
+                    }
+                },
+                enabled = !isLoading
+            ) {
+                Text("भेजें")
+            }
+        }
+    }
+}
+
+private fun sendChatMessage(
+    text: String,
+    messages: MutableList<ChatMessage>,
+    onLoading: (Boolean) -> Unit
+) {
+    messages.add(ChatMessage(text, true))
+    onLoading(true)
+
+    requestRaneAI(messages) { answer ->
+        messages.add(ChatMessage(answer, false))
+        onLoading(false)
+    }
+}
+
+private fun requestRaneAI(
+    history: List<ChatMessage>,
+    onResult: (String) -> Unit
+) {
+    val workerUrl = "https://rane-ai.prakash9602349402.workers.dev/api/chat"
+
+    val jsonMessages = org.json.JSONArray()
+
+    val systemMessage = org.json.JSONObject()
+    systemMessage.put("role", "system")
+    systemMessage.put(
+        "content",
+        "आप R@NE AI हैं। हमेशा विनम्रता से हिंदी में उत्तर दें। " +
+        "उपयोगकर्ता को आप कहकर संबोधित करें। स्पष्ट और उपयोगी उत्तर दें।"
+    )
+    jsonMessages.put(systemMessage)
+
+    history.takeLast(18).forEach { message ->
+        val item = org.json.JSONObject()
+        item.put(
+            "role",
+            if (message.isUser) "user" else "assistant"
+        )
+        item.put("content", message.text)
+        jsonMessages.put(item)
+    }
+
+    val requestBody = org.json.JSONObject()
+    requestBody.put("messages", jsonMessages)
+
+    Thread {
+        var answer = ""
+
+        try {
+            val connection = URL(workerUrl).openConnection()
+                as java.net.HttpURLConnection
+
+            connection.requestMethod = "POST"
+            connection.connectTimeout = 20000
+            connection.readTimeout = 30000
+            connection.doOutput = true
+            connection.setRequestProperty(
+                "Content-Type",
+                "application/json"
+            )
+
+            connection.outputStream.use { output ->
+                output.write(requestBody.toString().toByteArray(Charsets.UTF_8))
+            }
+
+            val responseCode = connection.responseCode
+
+            val responseText = if (responseCode in 200..299) {
+                connection.inputStream.bufferedReader().use {
+                    it.readText()
+                }
+            } else {
+                connection.errorStream?.bufferedReader()?.use {
+                    it.readText()
+                } ?: "सर्वर से जवाब नहीं मिला।"
+            }
+
+            val responseJson = org.json.JSONObject(responseText)
+
+            answer = if (
+                responseCode in 200..299 &&
+                responseJson.optBoolean("success")
+            ) {
+                responseJson.optString(
+                    "reply",
+                    "मुझे कोई जवाब नहीं मिला।"
+                )
+            } else {
+                responseJson.optString(
+                    "error",
+                    "AI सर्वर में समस्या आई।"
+                )
+            }
+
+            connection.disconnect()
+
+        } catch (e: Exception) {
+            answer = "कनेक्शन में समस्या है: ${e.message}"
+        }
+
+        android.os.Handler(
+            android.os.Looper.getMainLooper()
+        ).post {
+            onResult(answer)
+        }
+
+    }.start()
+}
