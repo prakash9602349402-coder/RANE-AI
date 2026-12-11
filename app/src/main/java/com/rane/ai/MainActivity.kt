@@ -868,3 +868,95 @@ private fun VoiceAssistantScreen(
     }
 }
 
+private fun startVoiceRecognition(
+    recognizer: SpeechRecognizer?,
+    onListening: (Boolean) -> Unit
+) {
+
+    if (recognizer == null) {
+        onListening(false)
+        return
+    }
+
+    try {
+
+        val intent = Intent(
+            RecognizerIntent.ACTION_RECOGNIZE_SPEECH
+        ).apply {
+
+            putExtra(
+                RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                RecognizerIntent.LANGUAGE_MODEL_FREE_FORM
+            )
+
+            putExtra(
+                RecognizerIntent.EXTRA_LANGUAGE,
+                "hi-IN"
+            )
+
+            putExtra(
+                RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE,
+                "hi-IN"
+            )
+
+            putExtra(
+                RecognizerIntent.EXTRA_MAX_RESULTS,
+                1
+            )
+        }
+
+        recognizer.startListening(intent)
+        onListening(true)
+
+    } catch (e: Exception) {
+
+        onListening(false)
+    }
+}
+
+@Composable
+private fun FeatureScreen(
+    title: String,
+    message: String,
+    onBack: () -> Unit
+) {
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color(0xFF10131C))
+            .padding(20.dp)
+    ) {
+
+        TextButton(
+            onClick = onBack
+        ) {
+            Text(
+                text = "← वापस",
+                color = Color.White
+            )
+        }
+
+        Spacer(
+            modifier = Modifier.height(25.dp)
+        )
+
+        Text(
+            text = title,
+            color = Color.White,
+            fontSize = 26.sp,
+            fontWeight = FontWeight.Bold
+        )
+
+        Spacer(
+            modifier = Modifier.height(15.dp)
+        )
+
+        Text(
+            text = message,
+            color = Color.LightGray,
+            fontSize = 16.sp
+        )
+    }
+}
+
