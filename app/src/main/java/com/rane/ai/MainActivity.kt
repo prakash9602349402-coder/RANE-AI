@@ -301,4 +301,105 @@ private fun VoiceAssistantScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     var recognizedText by remember { mutableStateOf("") }
     var aiAnswer by remember { mutableStateOf("") }
-    
+ 
+    var isListening by remember { mutableStateOf(false) }
+    var isLoading by remember { mutableStateOf(false) }
+    var ttsReady by remember { mutableStateOf(false) }
+    var textToSpeech by remember { mutableStateOf<TextToSpeech?>(null) }
+    var speechRecognizer by remember { mutableStateOf<SpeechRecognizer?>(null) }
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                putExtra(
+                    RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                    RecognizerIntent.LANGUAGE_MODEL_FREE_FORM
+                )
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE, "hi-IN")
+                putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+            }
+            speechRecognizer?.startListening(intent)
+            isListening = true
+        } else {
+            aiAnswer = "आवाज़ सुनने की अनुमति नहीं मिली।"
+        }
+    }
+
+    DisposableEffect(context) {
+        val engine = TextToSpeech(context) { status ->
+            if (status == TextToSpeech.SUCCESS) {
+                val languageResult = textToSpeech?.setLanguage(Locale("hi", "IN"))
+                ttsReady = languageResult != TextToSpeech.LANG_MISSING_DATA &&
+                    languageResult != TextToSpeech.LANG_NOT_SUPPORTED &&
+                    languageResult != null
+            }
+        }
+        textToSpeech = engine
+
+        if (SpeechRecognizer.isRecognitionAvailable(context)) {
+            val recognizer = SpeechRecognizer.createSpeechRecognizer(context)
+            speechRecognizer = recognizer
+            recognizer.setRecognitionListener(object : RecognitionListener {
+                override fun onReadyForSpeech(params: Bundle?) {
+                    isListening = true
+                }
+
+                override fun onBeginningOfSpeech() {
+                    isListening = true
+                }
+
+                override fun onRmsChanged(rmsdB: Float) {}
+                override fun onBufferReceived(buffer: ByteArray?) {}
+                override fun onEndOfSpeech() {
+                    isListening = false
+                }
+
+                override fun onError(error: Int) {
+                    isListening = false
+                    aiAnswer = "आवाज़ पहचानने में समस्या हुई। दोबारा प्रयास करें।"
+                }
+
+                override fun onResults(results: Bundle?) {
+                    isListening = false
+                    val spoken = results
+                        ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                        ?.firstOrNull()
+                        .orEmpty()
+                    recognizedText = spoken
+                    if (spoken.isNotBlank()) {
+                        isLoading = true
+                        requestRaneAI(listOf(ChatMessage(spoken, true))) { answer ->
+                            aiAnswer = answer
+                            isLoading = false
+                        }
+                    }
+                }
+
+                override fun onPartialResults(partialResults: Bundle?) {}
+                override fun onEvent(eventType: Int, params: Bundle?) {}
+            })
+        } else {
+            aiAnswer = "इस फोन में Speech Recognition उपलब्ध नहीं है।"
+        }
+
+        onDispose {
+            speechRecognizer?.destroy()
+            speechRecognizer = null
+            textToSpeech?.shutdown()
+            textToSpeech = null
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color(0xFF10131C))
+            .padding(20.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        TextButton(onClick = onBack) {
+            Text("← वापस", color = Color.White)
+        }
+        
