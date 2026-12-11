@@ -377,15 +377,7 @@ private fun VoiceAssistantScreen(onBack: () -> Unit) {
                         .orEmpty()
                     recognizedText = spoken
                     if (spoken.isNotBlank()) {
-                        isLoading = true
-                    voiceMessages.add(ChatMessage(spoken, true))
-requestRaneAI(voiceMessages.toList()) { answer ->
-    aiAnswer = answer
-    voiceMessages.add(ChatMessage(answer, false))
-    isLoading = false
-}
-                            aiAnswer = answer
-                            isLoading = false
+                         
                         }
                     }
                 }
