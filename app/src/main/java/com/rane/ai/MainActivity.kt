@@ -201,3 +201,104 @@ private fun requestRaneAI(messages: List<ChatMessage>, onResult: (String) -> Uni
     }.start()
 }
 
+@Composable
+private fun ChatScreen(onBack: () -> Unit) {
+    val messages = remember {
+        mutableStateListOf(
+            ChatMessage("नमस्कार! मैं R@NE AI हूँ। आपकी क्या सहायता कर सकता हूँ?", false)
+        )
+    }
+    var inputText by remember { mutableStateOf("") }
+    var isLoading by remember { mutableStateOf(false) }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color(0xFF10131C))
+            .padding(12.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            TextButton(onClick = onBack) {
+                Text("← वापस", color = Color.White)
+            }
+            Text(
+                "R@NE AI Chat",
+                color = Color.White,
+                fontSize = 22.sp,
+                fontWeight = FontWeight.Bold
+            )
+        }
+
+        LazyColumn(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            items(messages) { message ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = if (message.isUser)
+                        Arrangement.End else Arrangement.Start
+                ) {
+                    Surface(
+                        color = if (message.isUser) purple else Color(0xFF292D3A),
+                        shape = RoundedCornerShape(16.dp)
+                    ) {
+                        Text(
+                            text = message.text,
+                            color = Color.White,
+                            modifier = Modifier.padding(12.dp)
+                        )
+                    }
+                }
+            }
+            if (isLoading) {
+                item {
+                    Text("R@NE AI जवाब तैयार कर रहा है…", color = Color.LightGray)
+                }
+            }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            OutlinedTextField(
+                value = inputText,
+                onValueChange = { inputText = it },
+                modifier = Modifier.weight(1f),
+                placeholder = { Text("अपना संदेश लिखें") },
+                maxLines = 4
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Button(
+                onClick = {
+                    val question = inputText.trim()
+                    if (question.isNotEmpty() && !isLoading) {
+                        messages.add(ChatMessage(question, true))
+                        inputText = ""
+                        isLoading = true
+                        requestRaneAI(messages.toList()) { answer ->
+                            messages.add(ChatMessage(answer, false))
+                            isLoading = false
+                        }
+                    }
+                },
+                enabled = inputText.isNotBlank() && !isLoading
+            ) {
+                Text("भेजें")
+            }
+        }
+    }
+}
+
+@Composable
+private fun VoiceAssistantScreen(onBack: () -> Unit) {
+    val context = LocalContext.current
+    var recognizedText by remember { mutableStateOf("") }
+    var aiAnswer by remember { mutableStateOf("") }
+    
