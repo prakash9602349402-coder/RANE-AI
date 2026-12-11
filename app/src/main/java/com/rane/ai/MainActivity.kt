@@ -679,3 +679,28 @@ private fun SettingsScreen(onBack: () -> Unit) {
         )
     }
 }
+@Composable
+private fun ChatBubble(message: ChatMessage) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 5.dp),
+        horizontalArrangement = if (message.isUser) {
+            Arrangement.End
+        } else {
+            Arrangement.Start
+        }
+    ) {
+        Surface(
+            color = if (message.isUser) RanePurple else RaneCard,
+            shape = RoundedCornerShape(16.dp),
+            modifier = Modifier.widthIn(max = 300.dp)
+        ) {
+            Text(
+                text = message.text,
+                color = Color.White,
+                modifier = Modifier.padding(12.dp)
+            )
+        }
+    }
+}
