@@ -1,4 +1,3 @@
-
 package com.rane.ai
 
 import android.Manifest
@@ -288,6 +287,182 @@ private fun DashboardCard(
                 color = purple
             )
         }
+    }
+}
+
+@Composable
+private fun ChatScreen(
+    onBack: () -> Unit
+) {
+
+    val messages = remember {
+        mutableStateListOf(
+            ChatMessage(
+                "नमस्कार! मैं R@NE AI हूँ। आपकी क्या सहायता कर सकता हूँ?",
+                false
+            )
+        )
+    }
+
+    var inputText by remember {
+        mutableStateOf("")
+    }
+
+    var isLoading by remember {
+        mutableStateOf(false)
+    }
+
+    Column(
+        modifier = Modifier.fillMaxSize()
+    ) {
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(purple)
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+
+            Text(
+                text = "‹",
+                color = Color.White,
+                fontSize = 32.sp,
+                modifier = Modifier.clickable {
+                    onBack()
+                }
+            )
+
+            Spacer(modifier = Modifier.width(16.dp))
+
+            Column {
+
+                Text(
+                    text = "R@NE AI Chat",
+                    color = Color.White,
+                    fontSize = 21.sp,
+                    fontWeight = FontWeight.Bold
+                )
+
+                Text(
+                    text = "आपका AI सहायक",
+                    color = Color.White
+                )
+            }
+        }
+
+        LazyColumn(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+
+            items(messages) { message ->
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = if (message.isUser) {
+                        Arrangement.End
+                    } else {
+                        Arrangement.Start
+                    }
+                ) {
+
+                    Surface(
+                        color = if (message.isUser) {
+                            purple
+                        } else {
+                            Color(0xFF252A35)
+                        },
+                        shape = RoundedCornerShape(16.dp),
+                        modifier = Modifier.widthIn(max = 300.dp)
+                    ) {
+
+                        Text(
+                            text = message.text,
+                            color = Color.White,
+                            modifier = Modifier.padding(12.dp)
+                        )
+                    }
+                }
+            }
+
+            if (isLoading) {
+                item {
+                    CircularProgressIndicator(
+                        color = purple,
+                        modifier = Modifier.size(28.dp)
+                    )
+                }
+            }
+        }
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+
+            OutlinedTextField(
+                value = inputText,
+                onValueChange = {
+                    inputText = it
+                },
+                modifier = Modifier.weight(1f),
+                placeholder = {
+                    Text("अपना संदेश लिखें...")
+                },
+                maxLines = 4
+            )
+
+            Spacer(modifier = Modifier.width(8.dp))
+
+            Button(
+                onClick = {
+                    val text = inputText.trim()
+
+                    if (text.isNotEmpty() && !isLoading) {
+                        inputText = ""
+
+                        sendChatMessage(
+                            text = text,
+                            messages = messages,
+                            onLoading = {
+                                isLoading = it
+                            }
+                        )
+                    }
+                },
+                enabled = !isLoading
+            ) {
+                Text("भेजें")
+            }
+        }
+    }
+}
+
+private fun sendChatMessage(
+    text: String,
+    messages: MutableList<ChatMessage>,
+    onLoading: (Boolean) -> Unit
+) {
+
+    messages.add(
+        ChatMessage(text, true)
+    )
+
+    onLoading(true)
+
+    requestRaneAI(messages) { answer ->
+
+        messages.add(
+            ChatMessage(answer, false)
+        )
+
+        onLoading(false)
     }
 }
 
