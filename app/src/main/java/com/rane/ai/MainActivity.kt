@@ -377,7 +377,24 @@ private fun VoiceAssistantScreen(onBack: () -> Unit) {
                         .orEmpty()
                     recognizedText = spoken
                     if (spoken.isNotBlank()) {
-                         
+                                         override fun onResults(results: Bundle?) {
+                    isListening = false
+
+                    val spoken = results
+                        ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                        ?.firstOrNull()
+                        .orEmpty()
+
+                    recognizedText = spoken
+
+                    if (spoken.isNotBlank()) {
+                        isLoading = true
+                        voiceMessages.add(ChatMessage(spoken, true))
+
+                        requestRaneAI(voiceMessages.toList()) { answer ->
+                            aiAnswer = answer
+                            voiceMessages.add(ChatMessage(answer, false))
+                            isLoading = false
                         }
                     }
                 }
