@@ -301,7 +301,14 @@ private fun VoiceAssistantScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     var recognizedText by remember { mutableStateOf("") }
     var aiAnswer by remember { mutableStateOf("") }
- 
+ val voiceMessages = remember {
+    mutableStateListOf(
+        ChatMessage(
+            "नमस्कार! मैं R@NE AI हूँ। आपकी पिछली बातचीत का संदर्भ बनाए रखूँगा।",
+            false
+        )
+    )
+ }
     var isListening by remember { mutableStateOf(false) }
     var isLoading by remember { mutableStateOf(false) }
     var ttsReady by remember { mutableStateOf(false) }
