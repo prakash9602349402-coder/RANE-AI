@@ -468,6 +468,8 @@ private fun VoiceAssistantScreen(onBack: () -> Unit) {
         Button(
             onClick = {
                 recognizedText = ""
+                textToSpeech?.stop()
+speechRecognizer?.cancel()
                 aiAnswer = ""
                 if (
                     ContextCompat.checkSelfPermission(
