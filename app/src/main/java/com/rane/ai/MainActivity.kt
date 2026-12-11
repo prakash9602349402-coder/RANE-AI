@@ -1,4 +1,3 @@
-
 package com.rane.ai
 
 import android.Manifest
@@ -197,6 +196,159 @@ private fun WelcomeScreen(onStart: () -> Unit) {
             modifier = Modifier.fillMaxWidth()
         ) {
             Text("शुरू करें")
+        }
+    }
+}
+
+@Composable
+private fun HomeScreen(
+    onChat: () -> Unit,
+    onVoice: () -> Unit,
+    onSettings: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(RaneBackground)
+            .padding(20.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text(
+            text = "R@NE AI",
+            color = Color.White,
+            fontSize = 32.sp,
+            fontWeight = FontWeight.Bold
+        )
+        Spacer(modifier = Modifier.height(10.dp))
+        Text(
+            text = "आपका स्वागत है",
+            color = Color.LightGray,
+            fontSize = 18.sp
+        )
+        Spacer(modifier = Modifier.height(30.dp))
+
+        Button(
+            onClick = onChat,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("AI Chat")
+        }
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        Button(
+            onClick = onVoice,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Voice Assistant")
+        }
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        OutlinedButton(
+            onClick = onSettings,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Settings")
+        }
+
+        Spacer(modifier = Modifier.height(35.dp))
+        Text(
+            text = "R@NE AI • Version 2.0",
+            color = Color.Gray,
+            fontSize = 12.sp
+        )
+    }
+}
+
+@Composable
+private fun ChatScreen(onBack: () -> Unit) {
+    val messages = remember {
+        mutableStateListOf(
+            ChatMessage(
+                "नमस्कार! मैं R@NE AI हूँ। बताइए, मैं आपकी क्या सहायता करूँ?",
+                false
+            )
+        )
+    }
+
+    var userInput by remember { mutableStateOf("") }
+    var isLoading by remember { mutableStateOf(false) }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(RaneBackground)
+            .padding(16.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            TextButton(onClick = onBack) {
+                Text("← वापस", color = Color.White)
+            }
+            Text(
+                text = "R@NE AI Chat",
+                color = Color.White,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold
+            )
+        }
+
+        LazyColumn(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(),
+            reverseLayout = false
+        ) {
+            items(messages) { message ->
+                ChatBubble(message)
+            }
+        }
+
+        if (isLoading) {
+            Text(
+                text = "R@NE AI जवाब तैयार कर रहा है...",
+                color = Color.LightGray,
+                modifier = Modifier.padding(8.dp)
+            )
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            OutlinedTextField(
+                value = userInput,
+                onValueChange = { userInput = it },
+                modifier = Modifier.weight(1f),
+                placeholder = { Text("अपना संदेश लिखें") },
+                enabled = !isLoading,
+                maxLines = 4
+            )
+
+            Spacer(modifier = Modifier.width(8.dp))
+
+            Button(
+                onClick = {
+                    val spoken = userInput.trim()
+                    if (spoken.isNotBlank() && !isLoading) {
+                        messages.add(ChatMessage(spoken, true))
+                        userInput = ""
+                        isLoading = true
+
+                        requestRaneAI(messages.toList()) { answer ->
+                            messages.add(ChatMessage(answer, false))
+                            isLoading = false
+                        }
+                    }
+                },
+                enabled = userInput.isNotBlank() && !isLoading
+            ) {
+                Text("भेजें")
+            }
         }
     }
 }
