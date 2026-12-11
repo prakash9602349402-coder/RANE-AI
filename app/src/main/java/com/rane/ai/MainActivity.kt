@@ -352,3 +352,247 @@ private fun ChatScreen(onBack: () -> Unit) {
         }
     }
 }
+@Composable
+private fun VoiceScreen(onBack: () -> Unit) {
+    val context = LocalContext.current
+
+    val messages = remember {
+        mutableStateListOf(
+            ChatMessage(
+                "नमस्कार! मैं R@NE AI हूँ। बोलकर अपना सवाल पूछिए।",
+                false
+            )
+        )
+    }
+
+    var recognizedText by remember { mutableStateOf("") }
+    var isListening by remember { mutableStateOf(false) }
+    var isLoading by remember { mutableStateOf(false) }
+    var ttsReady by remember { mutableStateOf(false) }
+    var speechRecognizer by remember {
+        mutableStateOf<SpeechRecognizer?>(null)
+    }
+    var textToSpeech by remember {
+        mutableStateOf<TextToSpeech?>(null)
+    }
+
+    DisposableEffect(context) {
+        lateinit var engine: TextToSpeech
+
+        engine = TextToSpeech(context) { status ->
+            if (status == TextToSpeech.SUCCESS) {
+                val result = engine.setLanguage(Locale("hi", "IN"))
+                ttsReady = result != TextToSpeech.LANG_MISSING_DATA &&
+                    result != TextToSpeech.LANG_NOT_SUPPORTED
+            }
+        }
+        textToSpeech = engine
+
+        val recognizer =
+            SpeechRecognizer.createSpeechRecognizer(context)
+        speechRecognizer = recognizer
+
+        recognizer.setRecognitionListener(
+            object : RecognitionListener {
+
+                override fun onReadyForSpeech(params: Bundle?) {
+                    isListening = true
+                }
+
+                override fun onBeginningOfSpeech() {}
+
+                override fun onRmsChanged(rmsdB: Float) {}
+
+                override fun onBufferReceived(buffer: ByteArray?) {}
+
+                override fun onEndOfSpeech() {
+                    isListening = false
+                }
+
+                override fun onError(error: Int) {
+                    isListening = false
+                    recognizedText =
+                        "आवाज़ पहचानने में समस्या हुई। दोबारा प्रयास करें।"
+                }
+
+                override fun onResults(results: Bundle?) {
+                    isListening = false
+
+                    val spoken = results
+                        ?.getStringArrayList(
+                            SpeechRecognizer.RESULTS_RECOGNITION
+                        )
+                        ?.firstOrNull()
+                        .orEmpty()
+
+                    recognizedText = spoken
+
+                    if (spoken.isNotBlank() && !isLoading) {
+                        isLoading = true
+                        messages.add(ChatMessage(spoken, true))
+
+                        requestRaneAI(messages.toList()) { answer ->
+                            messages.add(ChatMessage(answer, false))
+                            isLoading = false
+
+                            if (ttsReady) {
+                                textToSpeech?.speak(
+                                    answer,
+                                    TextToSpeech.QUEUE_FLUSH,
+                                    null,
+                                    "RANE_AI_REPLY"
+                                )
+                            }
+                        }
+                    }
+                }
+
+                override fun onPartialResults(partialResults: Bundle?) {}
+
+                override fun onEvent(
+                    eventType: Int,
+                    params: Bundle?
+                ) {}
+            }
+        )
+
+        onDispose {
+            recognizer.cancel()
+            recognizer.destroy()
+            speechRecognizer = null
+
+            engine.stop()
+            engine.shutdown()
+            textToSpeech = null
+        }
+    }
+
+    val permissionLauncher =
+        rememberLauncherForActivityResult(
+            ActivityResultContracts.RequestPermission()
+        ) { granted ->
+            if (granted) {
+                val intent = Intent(
+                    RecognizerIntent.ACTION_RECOGNIZE_SPEECH
+                ).apply {
+                    putExtra(
+                        RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                        RecognizerIntent.LANGUAGE_MODEL_FREE_FORM
+                    )
+                    putExtra(
+                        RecognizerIntent.EXTRA_LANGUAGE,
+                        "hi-IN"
+                    )
+                }
+                speechRecognizer?.startListening(intent)
+                isListening = true
+            } else {
+                recognizedText = "माइक्रोफोन की अनुमति आवश्यक है।"
+            }
+        }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(RaneBackground)
+            .padding(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            TextButton(
+                onClick = {
+                    speechRecognizer?.cancel()
+                    textToSpeech?.stop()
+                    onBack()
+                }
+            ) {
+                Text("← वापस", color = Color.White)
+            }
+
+            Text(
+                text = "R@NE AI Voice",
+                color = Color.White,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold
+            )
+        }
+
+        LazyColumn(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+        ) {
+            items(messages) { message ->
+                ChatBubble(message)
+            }
+        }
+
+        if (recognizedText.isNotBlank()) {
+            Text(
+                text = "स्थिति: $recognizedText",
+                color = Color.LightGray,
+                modifier = Modifier.padding(8.dp)
+            )
+        }
+
+        if (isLoading) {
+            Text(
+                text = "R@NE AI जवाब तैयार कर रहा है...",
+                color = Color.LightGray
+            )
+        }
+
+        Button(
+            onClick = {
+                textToSpeech?.stop()
+
+                if (
+                    ContextCompat.checkSelfPermission(
+                        context,
+                        Manifest.permission.RECORD_AUDIO
+                    ) == PackageManager.PERMISSION_GRANTED
+                ) {
+                    val intent = Intent(
+                        RecognizerIntent.ACTION_RECOGNIZE_SPEECH
+                    ).apply {
+                        putExtra(
+                            RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                            RecognizerIntent.LANGUAGE_MODEL_FREE_FORM
+                        )
+                        putExtra(
+                            RecognizerIntent.EXTRA_LANGUAGE,
+                            "hi-IN"
+                        )
+                    }
+
+                    speechRecognizer?.startListening(intent)
+                    isListening = true
+                } else {
+                    permissionLauncher.launch(
+                        Manifest.permission.RECORD_AUDIO
+                    )
+                }
+            },
+            enabled = !isLoading && !isListening,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("🎙️ बोलना शुरू करें")
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        OutlinedButton(
+            onClick = {
+                speechRecognizer?.cancel()
+                textToSpeech?.stop()
+                isListening = false
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("सुनना / बोलना रोकें")
+        }
+    }
+}
