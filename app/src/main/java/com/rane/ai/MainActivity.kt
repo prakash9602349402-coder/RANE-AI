@@ -466,3 +466,116 @@ private fun sendChatMessage(
     }
 }
 
+private fun requestRaneAI(
+    history: List<ChatMessage>,
+    onResult: (String) -> Unit
+) {
+
+    val workerUrl =
+        "https://rane-ai.prakash9602349402.workers.dev/api/chat"
+
+    val jsonMessages = JSONArray()
+
+    val systemMessage = JSONObject().apply {
+        put("role", "system")
+        put(
+            "content",
+            "आप R@NE AI हैं। हमेशा विनम्रता से हिंदी में उत्तर दें। " +
+                "उपयोगकर्ता को आप कहकर संबोधित करें। " +
+                "स्पष्ट और उपयोगी उत्तर दें।"
+        )
+    }
+
+    jsonMessages.put(systemMessage)
+
+    history.takeLast(18).forEach { message ->
+
+        val item = JSONObject().apply {
+            put(
+                "role",
+                if (message.isUser) "user" else "assistant"
+            )
+            put("content", message.text)
+        }
+
+        jsonMessages.put(item)
+    }
+
+    val requestBody = JSONObject().apply {
+        put("messages", jsonMessages)
+    }
+
+    Thread {
+
+        var answer: String
+
+        var connection: HttpURLConnection? = null
+
+        try {
+
+            connection = URL(workerUrl).openConnection()
+                as HttpURLConnection
+
+            connection.requestMethod = "POST"
+            connection.connectTimeout = 20000
+            connection.readTimeout = 30000
+            connection.doOutput = true
+
+            connection.setRequestProperty(
+                "Content-Type",
+                "application/json; charset=UTF-8"
+            )
+
+            connection.outputStream.use { output ->
+                output.write(
+                    requestBody.toString().toByteArray(Charsets.UTF_8)
+                )
+            }
+
+            val responseCode = connection.responseCode
+
+            val responseText = if (responseCode in 200..299) {
+                connection.inputStream.bufferedReader().use {
+                    it.readText()
+                }
+            } else {
+                connection.errorStream?.bufferedReader()?.use {
+                    it.readText()
+                } ?: "सर्वर से जवाब नहीं मिला।"
+            }
+
+            val responseJson = JSONObject(responseText)
+
+            answer = if (
+                responseCode in 200..299 &&
+                responseJson.optBoolean("success")
+            ) {
+                responseJson.optString(
+                    "reply",
+                    "मुझे कोई जवाब नहीं मिला।"
+                ).ifBlank {
+                    "AI से खाली जवाब मिला।"
+                }
+            } else {
+                responseJson.optString(
+                    "error",
+                    "AI सर्वर में समस्या आई।"
+                )
+            }
+
+        } catch (e: Exception) {
+
+            answer = "कनेक्शन में समस्या है: ${e.message}"
+
+        } finally {
+
+            connection?.disconnect()
+        }
+
+        Handler(Looper.getMainLooper()).post {
+            onResult(answer)
+        }
+
+    }.start()
+}
+
