@@ -99,3 +99,105 @@ private fun RaneAIApp() {
 }
 
 
+@Composable
+private fun WelcomeScreen(onStart: () -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxSize().background(Color(0xFF10131C)).padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text("R@NE AI", color = Color.White, fontSize = 38.sp, fontWeight = FontWeight.Bold)
+        Spacer(modifier = Modifier.height(12.dp))
+        Text("आपका AI सहायक", color = Color.LightGray, fontSize = 19.sp)
+        Spacer(modifier = Modifier.height(8.dp))
+        Text("एक साझा दिमाग, Android और Web के लिए", color = Color.LightGray, textAlign = TextAlign.Center)
+        Spacer(modifier = Modifier.height(32.dp))
+        Button(onClick = onStart, colors = ButtonDefaults.buttonColors(containerColor = purple)) {
+            Text("शुरू करें")
+        }
+    }
+}
+
+@Composable
+private fun DashboardScreen(
+    onChat: () -> Unit,
+    onVoice: () -> Unit,
+    onSettings: () -> Unit
+) {
+    Column(
+        modifier = Modifier.fillMaxSize().background(Color(0xFF10131C)).padding(20.dp),
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text("R@NE AI", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Bold)
+        Spacer(modifier = Modifier.height(8.dp))
+        Text("आपका स्वागत है", color = Color.LightGray, fontSize = 17.sp)
+        Spacer(modifier = Modifier.height(28.dp))
+        Button(onClick = onChat, modifier = Modifier.fillMaxWidth()) {
+            Text("AI Chat")
+        }
+        Spacer(modifier = Modifier.height(12.dp))
+        Button(onClick = onVoice, modifier = Modifier.fillMaxWidth()) {
+            Text("Voice Assistant")
+        }
+        Spacer(modifier = Modifier.height(12.dp))
+        Button(onClick = onSettings, modifier = Modifier.fillMaxWidth()) {
+            Text("Settings")
+        }
+    }
+}
+
+@Composable
+private fun FeatureScreen(
+    title: String,
+    message: String,
+    onBack: () -> Unit
+) {
+    Column(modifier = Modifier.fillMaxSize().background(Color(0xFF10131C)).padding(20.dp)) {
+        TextButton(onClick = onBack) { Text("← वापस", color = Color.White) }
+        Spacer(modifier = Modifier.height(25.dp))
+        Text(title, color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+        Spacer(modifier = Modifier.height(15.dp))
+        Text(message, color = Color.LightGray, fontSize = 16.sp)
+    }
+}
+
+private fun requestRaneAI(messages: List<ChatMessage>, onResult: (String) -> Unit) {
+    Thread {
+        var connection: HttpURLConnection? = null
+        try {
+            val url = URL("https://rane-ai.prakash9602349402.workers.dev/api/chat")
+            connection = (url.openConnection() as HttpURLConnection).apply {
+                requestMethod = "POST"
+                connectTimeout = 20000
+                readTimeout = 30000
+                doOutput = true
+                setRequestProperty("Content-Type", "application/json")
+            }
+            val jsonMessages = JSONArray()
+            jsonMessages.put(JSONObject().put("role", "system")
+                .put("content", "आप R@NE AI हैं। हमेशा विनम्र हिंदी में उत्तर दें।"))
+            messages.takeLast(18).forEach { message ->
+                jsonMessages.put(JSONObject()
+                    .put("role", if (message.isUser) "user" else "assistant")
+                    .put("content", message.text))
+            }
+            val body = JSONObject().put("messages", jsonMessages).toString()
+            connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+            val responseCode = connection.responseCode
+            val stream = if (responseCode in 200..299) connection.inputStream
+                else connection.errorStream
+            val response = JSONObject(stream.bufferedReader().use { it.readText() })
+            val answer = if (response.optBoolean("success"))
+                response.optString("reply", "AI से जवाब नहीं मिला।")
+            else response.optString("error", "AI अनुरोध असफल हुआ।")
+            Handler(Looper.getMainLooper()).post { onResult(answer) }
+        } catch (error: Exception) {
+            Handler(Looper.getMainLooper()).post {
+                onResult("कनेक्शन में समस्या: ${error.message ?: "फिर प्रयास करें।"}")
+            }
+        } finally {
+            connection?.disconnect()
+        }
+    }.start()
+}
+
