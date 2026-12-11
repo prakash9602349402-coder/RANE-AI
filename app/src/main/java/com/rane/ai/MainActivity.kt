@@ -402,4 +402,105 @@ private fun VoiceAssistantScreen(onBack: () -> Unit) {
         TextButton(onClick = onBack) {
             Text("← वापस", color = Color.White)
         }
-        
+   
+        Spacer(modifier = Modifier.height(24.dp))
+        Text(
+            "Voice Assistant",
+            color = Color.White,
+            fontSize = 27.sp,
+            fontWeight = FontWeight.Bold
+        )
+        Spacer(modifier = Modifier.height(12.dp))
+        Text("अपनी आवाज़ से R@NE AI से बात करें", color = Color.LightGray, textAlign = TextAlign.Center)
+        Spacer(modifier = Modifier.height(28.dp))
+        Box(
+            modifier = Modifier
+                .size(150.dp)
+                .background(purple, CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                "R",
+                color = Color.White,
+                fontSize = 64.sp,
+                fontWeight = FontWeight.Bold
+            )
+        }
+        Spacer(modifier = Modifier.height(22.dp))
+        Text(
+            if (isListening) "सुन रहा हूँ..." else "बात करने के लिए बटन दबाएँ",
+            color = Color.White,
+            fontSize = 17.sp
+        )
+        if (recognizedText.isNotBlank()) {
+            Spacer(modifier = Modifier.height(16.dp))
+            Text(
+                "आपने कहा: $recognizedText",
+                color = Color.LightGray,
+                textAlign = TextAlign.Center
+            )
+        }
+        if (isLoading) {
+            Spacer(modifier = Modifier.height(16.dp))
+            CircularProgressIndicator(color = Color.White)
+        }
+        if (aiAnswer.isNotBlank()) {
+            Spacer(modifier = Modifier.height(18.dp))
+            Text(aiAnswer, color = Color.White, textAlign = TextAlign.Center, fontSize = 16.sp)
+            Spacer(modifier = Modifier.height(12.dp))
+            Button(onClick = {
+                if (ttsReady) {
+                    textToSpeech?.speak(
+                        aiAnswer,
+                        TextToSpeech.QUEUE_FLUSH,
+                        null,
+                        "RANE_AI_ANSWER"
+                    )
+                } else {
+                    aiAnswer = "हिंदी आवाज़ अभी तैयार नहीं है।"
+                }
+            }) {
+                Text("जवाब सुनें")
+            }
+        }
+        Spacer(modifier = Modifier.height(24.dp))
+        Button(
+            onClick = {
+                recognizedText = ""
+                aiAnswer = ""
+                if (
+                    ContextCompat.checkSelfPermission(
+                        context,
+                        Manifest.permission.RECORD_AUDIO
+                    ) == PackageManager.PERMISSION_GRANTED
+                ) {
+                    val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                        putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                        putExtra(RecognizerIntent.EXTRA_LANGUAGE, "hi-IN")
+                        putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "hi-IN")
+                        putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+                    }
+                    speechRecognizer?.startListening(intent)
+                    isListening = true
+                } else {
+                    permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                }
+            },
+            enabled = !isLoading
+        ) {
+            Text("🎙️ बोलना शुरू करें")
+        }
+        Spacer(modifier = Modifier.height(10.dp))
+        OutlinedButton(
+            onClick = {
+                speechRecognizer?.stopListening()
+                isListening = false
+            },
+            enabled = isListening,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("सुनना बंद करें")
+        }
+    }
+}
+
