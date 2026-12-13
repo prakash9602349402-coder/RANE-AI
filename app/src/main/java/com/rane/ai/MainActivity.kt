@@ -183,3 +183,141 @@ private fun requestRaneAI(
     }
 }
 
+@Composable
+private fun WelcomeScreen(onStart: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(RaneBackground)
+            .padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text(
+            text = "R@NE AI",
+            color = Color.White,
+            fontSize = 38.sp,
+            fontWeight = FontWeight.Bold
+        )
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Text(
+            text = "आपका AI सहायक",
+            color = Color.LightGray,
+            fontSize = 20.sp
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Text(
+            text = "एक साझा दिमाग, Android और Web के लिए",
+            color = Color.Gray,
+            fontSize = 14.sp
+        )
+
+        Spacer(modifier = Modifier.height(32.dp))
+
+        Button(
+            onClick = onStart,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("शुरू करें")
+        }
+    }
+}
+
+@Composable
+private fun HomeScreen(
+    onChat: () -> Unit,
+    onVoice: () -> Unit,
+    onSettings: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(RaneBackground)
+            .padding(20.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text(
+            text = "R@NE AI",
+            color = Color.White,
+            fontSize = 32.sp,
+            fontWeight = FontWeight.Bold
+        )
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        Text(
+            text = "आपका स्वागत है",
+            color = Color.LightGray,
+            fontSize = 18.sp
+        )
+
+        Spacer(modifier = Modifier.height(30.dp))
+
+        Button(
+            onClick = onChat,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("AI Chat")
+        }
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        Button(
+            onClick = onVoice,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Voice Assistant")
+        }
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        OutlinedButton(
+            onClick = onSettings,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Settings")
+        }
+
+        Spacer(modifier = Modifier.height(35.dp))
+
+        Text(
+            text = "R@NE AI • Version 3.0",
+            color = Color.Gray,
+            fontSize = 12.sp
+        )
+    }
+}
+
+@Composable
+private fun ChatScreen(onBack: () -> Unit) {
+    val context = LocalContext.current
+
+    val messages = remember {
+        mutableStateListOf(
+            ChatMessage(
+                "नमस्कार! मैं R@NE AI हूँ। आप लिखकर या बोलकर सवाल पूछ सकते हैं।",
+                false
+            )
+        )
+    }
+
+    var userInput by remember { mutableStateOf("") }
+    var isLoading by remember { mutableStateOf(false) }
+    var isListening by remember { mutableStateOf(false) }
+    var isSpeaking by remember { mutableStateOf(false) }
+    var recognizedText by remember { mutableStateOf("") }
+    var ttsReady by remember { mutableStateOf(false) }
+
+    var speechRecognizer by remember {
+        mutableStateOf<SpeechRecognizer?>(null)
+    }
+
+    var textToSpeech by remember {
+        mutableStateOf<TextToSpeech?>(null)
+    }
+    
