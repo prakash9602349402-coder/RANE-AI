@@ -446,3 +446,151 @@ private fun MainScreen(
             ttsEngine = null
         }
     }
+    fun sendMessage() {
+        val message = inputText.trim()
+
+        if (message.isBlank() || isLoading) return
+
+        messages.add(ChatMessage(message, true))
+        inputText = ""
+        isLoading = true
+        statusText = "AI जवाब तैयार कर रहा है..."
+
+        requestRaneAI(message) { answer ->
+            messages.add(ChatMessage(answer, false))
+            isLoading = false
+            statusText = "R@NE AI तैयार है"
+        }
+    }
+
+    fun startListening() {
+        if (!SpeechRecognizer.isRecognitionAvailable(context)) {
+            statusText = "इस डिवाइस पर आवाज़ पहचान उपलब्ध नहीं है"
+            return
+        }
+
+        val permission = ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.RECORD_AUDIO
+        )
+
+        if (permission != PackageManager.PERMISSION_GRANTED) {
+            permissionLauncher.launch(
+                Manifest.permission.RECORD_AUDIO
+            )
+        } else {
+            isListening = true
+        }
+    }
+
+    fun speakLastAnswer() {
+        val lastAnswer = messages
+            .lastOrNull { !it.isUser }
+            ?.text
+
+        if (lastAnswer.isNullOrBlank()) {
+            statusText = "अभी सुनने के लिए कोई जवाब नहीं है"
+            return
+        }
+
+        val engine = ttsEngine
+
+        if (engine == null) {
+            statusText = "आवाज़ सेवा अभी तैयार नहीं है"
+            return
+        }
+
+        engine.language = Locale("hi", "IN")
+        engine.speak(
+            lastAnswer,
+            TextToSpeech.QUEUE_FLUSH,
+            null,
+            "RANE_AI_REPLY"
+        )
+    }
+
+    LaunchedEffect(isListening) {
+        if (isListening) {
+            val intent = Intent(
+                RecognizerIntent.ACTION_RECOGNIZE_SPEECH
+            ).apply {
+                putExtra(
+                    RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                    RecognizerIntent.LANGUAGE_MODEL_FREE_FORM
+                )
+                putExtra(
+                    RecognizerIntent.EXTRA_LANGUAGE,
+                    "hi-IN"
+                )
+                putExtra(
+                    RecognizerIntent.EXTRA_PARTIAL_RESULTS,
+                    true
+                )
+            }
+
+            try {
+                speechRecognizer?.startListening(intent)
+            } catch (e: Exception) {
+                isListening = false
+                statusText = "माइक्रोफोन शुरू नहीं हो सका"
+            }
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(RaneBackground)
+            .padding(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                text = "R@NE AI",
+                color = Color.White,
+                fontSize = 23.sp,
+                fontWeight = FontWeight.Bold
+            )
+
+            Text(
+                text = avatarName,
+                color = avatarColor,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold
+            )
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Text(
+            text = statusText,
+            color = Color.LightGray,
+            fontSize = 13.sp
+        )
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(190.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            HorizontalSoundWaves(
+                settings = waveSettings,
+                active = isListening || isLoading
+            )
+
+            AvatarFigure(
+                name = avatarName,
+                type = avatarType,
+                color = avatarColor
+            )
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
