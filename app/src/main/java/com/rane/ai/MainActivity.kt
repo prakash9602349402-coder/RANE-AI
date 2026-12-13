@@ -915,3 +915,173 @@ private fun HorizontalSoundWaves(
         }
     }
 }
+@Composable
+private fun AvatarStudio(
+    name: String,
+    type: String,
+    color: Color,
+    onNameChange: (String) -> Unit,
+    onTypeChange: (String) -> Unit,
+    onColorChange: (Color) -> Unit,
+    onBack: () -> Unit
+) {
+    val avatarTypes = listOf(
+        "Human",
+        "Robot",
+        "Hybrid",
+        "Cartoon"
+    )
+
+    val avatarColors = listOf(
+        Color(0xFF8B6CFF),
+        Color(0xFF00BCD4),
+        Color(0xFF4CAF50),
+        Color(0xFFFF9800),
+        Color(0xFFE91E63),
+        Color(0xFFFFFFFF)
+    )
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(RaneBackground)
+            .padding(20.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            TextButton(onClick = onBack) {
+                Text(
+                    text = "← वापस",
+                    color = Color.White
+                )
+            }
+
+            Spacer(modifier = Modifier.weight(1f))
+
+            Text(
+                text = "Avatar Studio",
+                color = Color.White,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold
+            )
+        }
+
+        Spacer(modifier = Modifier.height(28.dp))
+
+        AvatarFigure(
+            name = name.ifBlank { "PICASSU" },
+            type = type,
+            color = color
+        )
+
+        Spacer(modifier = Modifier.height(28.dp))
+
+        Text(
+            text = "अवतार का नाम",
+            color = Color.White,
+            fontSize = 16.sp
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        OutlinedTextField(
+            value = name,
+            onValueChange = onNameChange,
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            placeholder = {
+                Text("अवतार का नाम लिखें")
+            },
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedTextColor = Color.White,
+                unfocusedTextColor = Color.White,
+                focusedBorderColor = RanePurple,
+                unfocusedBorderColor = Color.Gray
+            )
+        )
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        Text(
+            text = "अवतार का प्रकार",
+            color = Color.White,
+            fontSize = 16.sp
+        )
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        avatarTypes.forEach { avatarType ->
+            OutlinedButton(
+                onClick = {
+                    onTypeChange(avatarType)
+                },
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    containerColor = if (type == avatarType) {
+                        RanePurple.copy(alpha = 0.35f)
+                    } else {
+                        Color.Transparent
+                    },
+                    contentColor = Color.White
+                ),
+                border = BorderStroke(
+                    1.dp,
+                    if (type == avatarType) {
+                        RanePurple
+                    } else {
+                        Color.Gray
+                    }
+                )
+            ) {
+                Text(avatarType)
+            }
+        }
+
+        Spacer(modifier = Modifier.height(18.dp))
+
+        Text(
+            text = "अवतार का रंग",
+            color = Color.White,
+            fontSize = 16.sp
+        )
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceEvenly
+        ) {
+            avatarColors.forEach { avatarColor ->
+                Button(
+                    onClick = {
+                        onColorChange(avatarColor)
+                    },
+                    modifier = Modifier.size(42.dp),
+                    contentPadding = PaddingValues(0.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = avatarColor
+                    ),
+                    border = if (color == avatarColor) {
+                        BorderStroke(3.dp, Color.White)
+                    } else {
+                        null
+                    }
+                ) {
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(20.dp))
+
+        Text(
+            text = "चयन अपने आप मुख्य स्क्रीन पर लागू होगा।",
+            color = Color.LightGray,
+            fontSize = 12.sp,
+            textAlign = TextAlign.Center
+        )
+    }
+}
