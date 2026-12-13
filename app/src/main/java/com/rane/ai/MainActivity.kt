@@ -1,4 +1,3 @@
-
 package com.rane.ai
 
 import android.Manifest
@@ -659,5 +658,97 @@ private fun ChatScreen(onBack: () -> Unit) {
                 )
             }
         }
+    }
+}
+@Composable
+private fun ChatBubble(message: ChatMessage) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = if (message.isUser) {
+            Arrangement.End
+        } else {
+            Arrangement.Start
+        }
+    ) {
+        Surface(
+            color = if (message.isUser) {
+                RanePurple
+            } else {
+                RaneCard
+            },
+            shape = RoundedCornerShape(16.dp),
+            modifier = Modifier.widthIn(max = 300.dp)
+        ) {
+            Text(
+                text = message.text,
+                color = Color.White,
+                fontSize = 15.sp,
+                modifier = Modifier.padding(14.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun SettingsScreen(onBack: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(RaneBackground)
+            .padding(20.dp)
+    ) {
+        TextButton(onClick = onBack) {
+            Text("← वापस")
+        }
+
+        Spacer(modifier = Modifier.height(20.dp))
+
+        Text(
+            text = "Settings",
+            color = Color.White,
+            fontSize = 28.sp,
+            fontWeight = FontWeight.Bold
+        )
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        Text(
+            text = "R@NE AI",
+            color = Color.White,
+            fontSize = 20.sp,
+            fontWeight = FontWeight.Bold
+        )
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        Text(
+            text = "Version 3.0",
+            color = Color.LightGray,
+            fontSize = 14.sp
+        )
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        Text(
+            text = "AI इंजन: Cloudflare Worker + OpenRouter",
+            color = Color.LightGray,
+            fontSize = 14.sp
+        )
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        Text(
+            text = "Android और Web के लिए साझा AI कनेक्शन",
+            color = Color.LightGray,
+            fontSize = 14.sp
+        )
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        Text(
+            text = "आवाज़: हिंदी (hi-IN)",
+            color = Color.LightGray,
+            fontSize = 14.sp
+        )
     }
 }
