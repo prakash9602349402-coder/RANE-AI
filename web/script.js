@@ -1,11 +1,13 @@
+
 "use strict";
 
 // R@NE AI - AI Chat System
 
 const RANE_AI = {
     name: "R@NE AI",
-    version: "2.0.0",
+    version: "2.1.0",
     status: "ready",
+    conversation: [],
 
     initialize() {
         this.updateStatus("R@NE AI तैयार है।");
@@ -70,7 +72,14 @@ const RANE_AI = {
             </button>
         `;
 
-        document.querySelector("main.container").appendChild(panel);
+        const main = document.querySelector("main.container");
+
+        if (!main) {
+            this.updateStatus("Chat पैनल बनाने में समस्या हुई।");
+            return;
+        }
+
+        main.appendChild(panel);
 
         document.getElementById("sendButton")
             .addEventListener("click", () => this.sendMessage());
@@ -84,15 +93,123 @@ const RANE_AI = {
             });
     },
 
+    renderMarkdown(container, markdown) {
+        container.replaceChildren();
+
+        const lines = String(markdown).split("\n");
+        let list = null;
+        let listType = null;
+
+        const closeList = () => {
+            list = null;
+            listType = null;
+        };
+
+        const renderInline = (element, text) => {
+            const pattern =
+                /(\*\*[^*]+\*\*|__[^_]+__|`[^`]+`|\*[^*\n]+\*|_[^_\n]+_)/g;
+
+            let lastIndex = 0;
+            let match;
+
+            while ((match = pattern.exec(text)) !== null) {
+                if (match.index > lastIndex) {
+                    element.appendChild(
+                        document.createTextNode(
+                            text.slice(lastIndex, match.index)
+                        )
+                    );
+                }
+
+                const token = match[0];
+                let node;
+
+                if (
+                    token.startsWith("**") ||
+                    token.startsWith("__")
+                ) {
+                    node = document.createElement("strong");
+                    node.textContent = token.slice(2, -2);
+                } else if (token.startsWith("`")) {
+                    node = document.createElement("code");
+                    node.textContent = token.slice(1, -1);
+                } else {
+                    node = document.createElement("em");
+                    node.textContent = token.slice(1, -1);
+                }
+
+                element.appendChild(node);
+                lastIndex = pattern.lastIndex;
+            }
+
+            if (lastIndex < text.length) {
+                element.appendChild(
+                    document.createTextNode(text.slice(lastIndex))
+                );
+            }
+        };
+
+        for (const line of lines) {
+            const heading = line.match(/^(#{1,3})\s+(.+)$/);
+
+            if (heading) {
+                closeList();
+
+                const element = document.createElement(
+                    "h" + heading[1].length
+                );
+
+                element.style.color = "#00eaff";
+                renderInline(element, heading[2]);
+                container.appendChild(element);
+                continue;
+            }
+
+            const unordered = line.match(/^\s*[-*+]\s+(.+)$/);
+            const ordered = line.match(/^\s*\d+\.\s+(.+)$/);
+
+            if (unordered || ordered) {
+                const type = unordered ? "ul" : "ol";
+
+                if (listType !== type) {
+                    closeList();
+                    list = document.createElement(type);
+                    list.style.paddingLeft = "25px";
+                    container.appendChild(list);
+                    listType = type;
+                }
+
+                const item = document.createElement("li");
+                renderInline(item, (unordered || ordered)[1]);
+                list.appendChild(item);
+                continue;
+            }
+
+            closeList();
+
+            if (!line.trim()) continue;
+
+            const paragraph = document.createElement("p");
+            paragraph.style.margin = "6px 0";
+            renderInline(paragraph, line);
+            container.appendChild(paragraph);
+        }
+    },
+
     async sendMessage() {
         const input = document.getElementById("chatInput");
         const button = document.getElementById("sendButton");
-        const messagesBox = document.getElementById("chatMessages");
 
         const message = input.value.trim();
-        if (!message) return;
+        if (!message || button.disabled) return;
 
         this.addMessage("आप", message);
+
+        this.conversation.push({
+            role: "user",
+            content: message
+        });
+
         input.value = "";
         button.disabled = true;
         button.textContent = "AI जवाब दे रहा है...";
@@ -107,12 +224,9 @@ const RANE_AI = {
                     messages: [
                         {
                             role: "system",
-                            content: "आप R@NE AI हैं। हमेशा विनम्रता से हिंदी में उत्तर दें।"
+                            content: "आप R@NE AI हैं। हमेशा विनम्रता से उत्तर दें।"
                         },
-                        {
-                            role: "user",
-                            content: message
-                        }
+                        ...this.conversation.slice(-18)
                     ]
                 })
             });
@@ -120,8 +234,24 @@ const RANE_AI = {
             const data = await response.json();
 
             if (!response.ok || !data.success) {
-                throw new Error(data.error || "AI सेवा में समस्या है।");
+                throw new Error(
+                    data.error || "AI सेवा में समस्या है।"
+                );
             }
+
+            if (
+                typeof data.reply !== "string" ||
+                !data.reply.trim()
+            ) {
+                throw new Error("AI से खाली जवाब मिला।");
+            }
+
+            this.conversation.push({
+                role: "assistant",
+                content: data.reply
+            });
+
+            this.conversation = this.conversation.slice(-18);
 
             this.addMessage("R@NE AI", data.reply);
             this.speak(data.reply);
@@ -139,16 +269,24 @@ const RANE_AI = {
 
     addMessage(sender, message) {
         const box = document.getElementById("chatMessages");
-        const item = document.createElement("div");
+        if (!box) return;
 
+        const item = document.createElement("div");
         item.style.cssText = "margin-bottom:14px;line-height:1.6;";
 
         const title = document.createElement("strong");
-        title.style.color = sender === "आप" ? "#00eaff" : "#7dffb3";
+        title.style.color =
+            sender === "आप" ? "#00eaff" : "#7dffb3";
         title.textContent = sender + ": ";
 
-        const content = document.createElement("span");
-        content.textContent = message;
+        const content = document.createElement("div");
+        content.style.marginTop = "4px";
+
+        if (sender === "R@NE AI") {
+            this.renderMarkdown(content, message);
+        } else {
+            content.textContent = message;
+        }
 
         item.appendChild(title);
         item.appendChild(content);
@@ -180,3 +318,5 @@ document.addEventListener("DOMContentLoaded", () => {
 
 window.RANE_AI = RANE_AI;
 window.startAI = startAI;
+
+            
