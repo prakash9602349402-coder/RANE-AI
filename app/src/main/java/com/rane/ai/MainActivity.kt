@@ -1085,3 +1085,203 @@ private fun AvatarStudio(
         )
     }
 }
+@Composable
+private fun WaveStudio(
+    settings: WaveSettings,
+    onSettingsChange: (WaveSettings) -> Unit,
+    onBack: () -> Unit
+) {
+    val waveColors = listOf(
+        Color(0xFF8B6CFF),
+        Color(0xFF00BCD4),
+        Color(0xFF4CAF50),
+        Color(0xFFFF9800),
+        Color(0xFFE91E63),
+        Color(0xFFFFFFFF)
+    )
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(RaneBackground)
+            .padding(20.dp)
+    ) {
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            TextButton(onClick = onBack) {
+                Text("← वापस", color = Color.White)
+            }
+
+            Spacer(modifier = Modifier.weight(1f))
+
+            Text(
+                text = "Wave Studio",
+                color = Color.White,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold
+            )
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(120.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            HorizontalSoundWaves(
+                settings = settings,
+                active = true
+            )
+        }
+
+        Text(
+            text = "वेव का रंग",
+            color = Color.White,
+            fontSize = 16.sp
+        )
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceEvenly
+        ) {
+            waveColors.forEach { waveColor ->
+                Button(
+                    onClick = {
+                        onSettingsChange(
+                            settings.copy(color = waveColor)
+                        )
+                    },
+                    modifier = Modifier.size(40.dp),
+                    contentPadding = PaddingValues(0.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = waveColor
+                    ),
+                    border = if (settings.color == waveColor) {
+                        BorderStroke(3.dp, Color.White)
+                    } else {
+                        null
+                    }
+                ) {
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(18.dp))
+
+        Text(
+            text = "गति: ${"%.1f".format(settings.speed)}",
+            color = Color.White
+        )
+
+        Slider(
+            value = settings.speed,
+            onValueChange = {
+                onSettingsChange(settings.copy(speed = it))
+            },
+            valueRange = 0.2f..3f
+        )
+
+        Text(
+            text = "ऊँचाई: ${settings.height.toInt()}",
+            color = Color.White
+        )
+
+        Slider(
+            value = settings.height,
+            onValueChange = {
+                onSettingsChange(settings.copy(height = it))
+            },
+            valueRange = 8f..60f
+        )
+
+        Text(
+            text = "वेव की संख्या: ${settings.count}",
+            color = Color.White
+        )
+
+        Slider(
+            value = settings.count.toFloat(),
+            onValueChange = {
+                onSettingsChange(
+                    settings.copy(count = it.toInt())
+                )
+            },
+            valueRange = 1f..12f,
+            steps = 10
+        )
+
+        Text(
+            text = "मोटाई: ${"%.1f".format(settings.thickness)}",
+            color = Color.White
+        )
+
+        Slider(
+            value = settings.thickness,
+            onValueChange = {
+                onSettingsChange(settings.copy(thickness = it))
+            },
+            valueRange = 0.5f..6f
+        )
+
+        Text(
+            text = "ग्लो: ${"%.1f".format(settings.glow)}",
+            color = Color.White
+        )
+
+        Slider(
+            value = settings.glow,
+            onValueChange = {
+                onSettingsChange(settings.copy(glow = it))
+            },
+            valueRange = 0f..1f
+        )
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "स्वचालित वेव",
+                color = Color.White,
+                modifier = Modifier.weight(1f)
+            )
+
+            Switch(
+                checked = settings.automatic,
+                onCheckedChange = {
+                    onSettingsChange(
+                        settings.copy(automatic = it)
+                    )
+                }
+            )
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        OutlinedButton(
+            onClick = {
+                onSettingsChange(WaveSettings())
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("डिफॉल्ट सेटिंग")
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Text(
+            text = "सेटिंग बदलते ही मुख्य स्क्रीन पर लागू होगी।",
+            color = Color.LightGray,
+            fontSize = 12.sp,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
+}
