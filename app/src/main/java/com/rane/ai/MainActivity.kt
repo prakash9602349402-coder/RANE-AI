@@ -708,3 +708,182 @@ private fun MainScreen(
         }
     }
 }
+@Composable
+private fun AvatarFigure(
+    name: String,
+    type: String,
+    color: Color,
+    speaking: Boolean
+) {
+    val infiniteTransition = rememberInfiniteTransition(
+        label = "avatar_animation"
+    )
+
+    val floatOffset by infiniteTransition.animateFloat(
+        initialValue = -3f,
+        targetValue = 3f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(1800, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "avatar_float"
+    )
+
+    val mouthScale by animateFloatAsState(
+        targetValue = if (speaking) 1f else 0.25f,
+        animationSpec = tween(180),
+        label = "mouth_animation"
+    )
+
+    Column(
+        modifier = Modifier.offset(y = floatOffset.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Box(
+            modifier = Modifier
+                .size(width = 150.dp, height = 175.dp)
+                .background(
+                    color.copy(alpha = 0.12f),
+                    RoundedCornerShape(35.dp)
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(105.dp)
+                        .background(color, CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(22.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(13.dp)
+                                    .background(Color.White, CircleShape)
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .size(13.dp)
+                                    .background(Color.White, CircleShape)
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(13.dp))
+
+                        Box(
+                            modifier = Modifier
+                                .width(25.dp)
+                                .height((4 + mouthScale * 9).dp)
+                                .background(
+                                    Color.White,
+                                    RoundedCornerShape(50)
+                                )
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(5.dp))
+
+                Box(
+                    modifier = Modifier
+                        .width(85.dp)
+                        .height(48.dp)
+                        .background(
+                            color.copy(alpha = 0.9f),
+                            RoundedCornerShape(
+                                topStart = 18.dp,
+                                topEnd = 18.dp,
+                                bottomStart = 8.dp,
+                                bottomEnd = 8.dp
+                            )
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = type.uppercase(),
+                        color = Color.White,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HorizontalSoundWaves(
+    settings: WaveSettings,
+    activityLevel: Float
+) {
+    val infiniteTransition = rememberInfiniteTransition(
+        label = "wave_animation"
+    )
+
+    val phase by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = (Math.PI * 2).toFloat(),
+        animationSpec = infiniteRepeatable(
+            animation = tween(
+                durationMillis = (3000 / settings.speed.coerceAtLeast(0.2f))
+                    .toInt()
+                    .coerceAtLeast(500),
+                easing = LinearEasing
+            )
+        ),
+        label = "wave_phase"
+    )
+
+    Canvas(
+        modifier = Modifier.fillMaxSize()
+    ) {
+        val centerY = size.height / 2f
+        val amplitude = settings.height *
+            if (settings.automatic) activityLevel else 0.7f
+
+        val waveCount = settings.count.coerceIn(1, 10)
+
+        for (wave in 0 until waveCount) {
+            val offset = wave * 0.55f
+            val path = Path()
+
+            for (step in 0..100) {
+                val x = size.width * step / 100f
+                val progress = step / 100f
+
+                val y = centerY +
+                    sin(
+                        progress * Math.PI * 5 +
+                        phase +
+                        offset
+                    ).toFloat() * amplitude *
+                    (0.45f + wave * 0.08f)
+
+                if (step == 0) {
+                    path.moveTo(x, y)
+                } else {
+                    path.lineTo(x, y)
+                }
+            }
+
+            drawPath(
+                path = path,
+                color = settings.color.copy(
+                    alpha = (settings.glow / (wave + 1))
+                        .coerceIn(0.08f, 0.8f)
+                ),
+                style = androidx.compose.ui.graphics.drawscope.Stroke(
+                    width = settings.thickness
+                )
+            )
+        }
+    }
+}
