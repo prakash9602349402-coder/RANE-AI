@@ -695,3 +695,92 @@ private fun MainScreen(
                 }
             }
         }
+        if (recognizedText.isNotBlank()) {
+            Text(
+                text = "पहचानी गई आवाज़: $recognizedText",
+                color = Color.LightGray,
+                fontSize = 12.sp
+            )
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            OutlinedTextField(
+                value = userInput,
+                onValueChange = {
+                    userInput = it
+                },
+                modifier = Modifier.weight(1f),
+                enabled = !isLoading,
+                placeholder = {
+                    Text("💭 यहाँ संदेश लिखें...")
+                },
+                maxLines = 3
+            )
+
+            Spacer(modifier = Modifier.width(6.dp))
+
+            Button(
+                onClick = {
+                    sendMessage()
+                },
+                enabled = userInput.isNotBlank() && !isLoading
+            ) {
+                Text("➤")
+            }
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Button(
+                onClick = {
+                    if (isListening) {
+                        speechRecognizer?.stopListening()
+                        isListening = false
+                    } else {
+                        startListening()
+                    }
+                },
+                enabled = !isLoading && !isSpeaking,
+                modifier = Modifier.weight(1f)
+            ) {
+                Text(
+                    if (isListening) {
+                        "सुनना बंद करें"
+                    } else {
+                        "🎙️ बोलें"
+                    }
+                )
+            }
+
+            Button(
+                onClick = {
+                    if (isSpeaking) {
+                        textToSpeech?.stop()
+                        isSpeaking = false
+                    } else {
+                        speakLastAnswer()
+                    }
+                },
+                enabled = ttsReady,
+                modifier = Modifier.weight(1f)
+            ) {
+                Text(
+                    if (isSpeaking) {
+                        "आवाज़ रोकें"
+                    } else {
+                        "🔊 सुनें"
+                    }
+                )
+            }
+        }
+    }
+}
