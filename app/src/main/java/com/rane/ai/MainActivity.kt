@@ -1035,3 +1035,225 @@ private fun AvatarStudio(
         }
     }
 }
+@Composable
+private fun WaveStudio(
+    settings: WaveSettings,
+    onSettingsChange: (WaveSettings) -> Unit,
+    onBack: () -> Unit
+) {
+    val waveColors = listOf(
+        Color(0xFF8B6CFF),
+        Color(0xFF2196F3),
+        Color(0xFF00E5A8),
+        Color(0xFFFF4081),
+        Color(0xFFFFB300),
+        Color(0xFFFFFFFF)
+    )
+
+    LazyColumn(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(RaneBackground)
+            .padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                TextButton(onClick = onBack) {
+                    Text("← वापस")
+                }
+
+                Text(
+                    text = "Wave Studio",
+                    color = Color.White,
+                    fontSize = 23.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+
+        item {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(150.dp)
+                    .background(
+                        RaneCard,
+                        RoundedCornerShape(18.dp)
+                    )
+            ) {
+                HorizontalSoundWaves(
+                    settings = settings,
+                    activityLevel = 0.8f
+                )
+            }
+        }
+
+        item {
+            Text(
+                text = "Automatic Mode",
+                color = Color.White,
+                fontWeight = FontWeight.Bold
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = if (settings.automatic) {
+                        "आवाज़ के अनुसार Waves चलेंगी"
+                    } else {
+                        "Custom Mode सक्रिय है"
+                    },
+                    color = Color.LightGray
+                )
+
+                Switch(
+                    checked = settings.automatic,
+                    onCheckedChange = {
+                        onSettingsChange(
+                            settings.copy(automatic = it)
+                        )
+                    }
+                )
+            }
+        }
+
+        item {
+            Text(
+                text = "Waves का रंग",
+                color = Color.White,
+                fontWeight = FontWeight.Bold
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                waveColors.forEach { selectedColor ->
+                    Surface(
+                        modifier = Modifier.size(38.dp),
+                        shape = CircleShape,
+                        color = selectedColor,
+                        onClick = {
+                            onSettingsChange(
+                                settings.copy(color = selectedColor)
+                            )
+                        },
+                        border = if (settings.color == selectedColor) {
+                            androidx.compose.foundation.BorderStroke(
+                                3.dp,
+                                Color.White
+                            )
+                        } else {
+                            null
+                        }
+                    ) {}
+                }
+            }
+        }
+
+        item {
+            Text(
+                text = "गति: ${"%.1f".format(settings.speed)}",
+                color = Color.White
+            )
+
+            Slider(
+                value = settings.speed,
+                onValueChange = {
+                    onSettingsChange(settings.copy(speed = it))
+                },
+                valueRange = 0.5f..2f
+            )
+        }
+
+        item {
+            Text(
+                text = "ऊँचाई: ${settings.height.toInt()}",
+                color = Color.White
+            )
+
+            Slider(
+                value = settings.height,
+                onValueChange = {
+                    onSettingsChange(settings.copy(height = it))
+                },
+                valueRange = 8f..50f
+            )
+        }
+
+        item {
+            Text(
+                text = "Waves की संख्या: ${settings.count}",
+                color = Color.White
+            )
+
+            Slider(
+                value = settings.count.toFloat(),
+                onValueChange = {
+                    onSettingsChange(
+                        settings.copy(count = it.toInt().coerceAtLeast(1))
+                    )
+                },
+                valueRange = 2f..9f,
+                steps = 6
+            )
+        }
+
+        item {
+            Text(
+                text = "मोटाई: ${"%.1f".format(settings.thickness)}",
+                color = Color.White
+            )
+
+            Slider(
+                value = settings.thickness,
+                onValueChange = {
+                    onSettingsChange(settings.copy(thickness = it))
+                },
+                valueRange = 1f..6f
+            )
+        }
+
+        item {
+            Text(
+                text = "चमक: ${"%.1f".format(settings.glow)}",
+                color = Color.White
+            )
+
+            Slider(
+                value = settings.glow,
+                onValueChange = {
+                    onSettingsChange(settings.copy(glow = it))
+                },
+                valueRange = 0.1f..1f
+            )
+        }
+
+        item {
+            OutlinedButton(
+                onClick = {
+                    onSettingsChange(WaveSettings())
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("डिफॉल्ट सेटिंग वापस लाएँ")
+            }
+        }
+
+        item {
+            Button(
+                onClick = onBack,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("सेटिंग लागू करें")
+            }
+        }
+    }
+}
