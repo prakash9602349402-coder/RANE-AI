@@ -484,3 +484,214 @@ private fun MainScreen(
             textToSpeech = null
         }
     }
+    fun sendMessage() {
+        val message = userInput.trim()
+
+        if (message.isNotBlank() && !isLoading) {
+            messages.add(ChatMessage(message, true))
+            userInput = ""
+            isLoading = true
+
+            requestRaneAI(messages.toList()) { answer ->
+                messages.add(ChatMessage(answer, false))
+                isLoading = false
+            }
+        }
+    }
+
+    fun startListening() {
+        if (isLoading || isSpeaking) return
+
+        if (
+            ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.RECORD_AUDIO
+            ) == PackageManager.PERMISSION_GRANTED
+        ) {
+            val intent = Intent(
+                RecognizerIntent.ACTION_RECOGNIZE_SPEECH
+            ).apply {
+                putExtra(
+                    RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                    RecognizerIntent.LANGUAGE_MODEL_FREE_FORM
+                )
+                putExtra(
+                    RecognizerIntent.EXTRA_LANGUAGE,
+                    "hi-IN"
+                )
+                putExtra(
+                    RecognizerIntent.EXTRA_PARTIAL_RESULTS,
+                    false
+                )
+            }
+
+            try {
+                speechRecognizer?.startListening(intent)
+                isListening = true
+            } catch (exception: Exception) {
+                recognizedText = "माइक्रोफोन शुरू नहीं हो सका।"
+            }
+        } else {
+            permissionLauncher.launch(
+                Manifest.permission.RECORD_AUDIO
+            )
+        }
+    }
+
+    fun speakLastAnswer() {
+        val answer = messages.lastOrNull { !it.isUser }?.text
+            ?: return
+
+        val engine = textToSpeech
+
+        if (engine != null && ttsReady) {
+            engine.setOnUtteranceProgressListener(
+                object : UtteranceProgressListener() {
+
+                    override fun onStart(utteranceId: String?) {
+                        Handler(Looper.getMainLooper()).post {
+                            isSpeaking = true
+                        }
+                    }
+
+                    override fun onDone(utteranceId: String?) {
+                        Handler(Looper.getMainLooper()).post {
+                            isSpeaking = false
+                        }
+                    }
+
+                    override fun onError(utteranceId: String?) {
+                        Handler(Looper.getMainLooper()).post {
+                            isSpeaking = false
+                        }
+                    }
+                }
+            )
+
+            engine.speak(
+                answer,
+                TextToSpeech.QUEUE_FLUSH,
+                null,
+                "RANE_AI_REPLY"
+            )
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(RaneBackground)
+            .padding(12.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column {
+                Text(
+                    text = "R@NE AI",
+                    color = Color.White,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 23.sp
+                )
+
+                Text(
+                    text = "आपका AI साथी",
+                    color = Color.LightGray,
+                    fontSize = 12.sp
+                )
+            }
+
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                OutlinedButton(
+                    onClick = onAvatarStudio,
+                    contentPadding = PaddingValues(
+                        horizontal = 10.dp,
+                        vertical = 4.dp
+                    )
+                ) {
+                    Text("👤 Avatar")
+                }
+
+                OutlinedButton(
+                    onClick = onWaveStudio,
+                    contentPadding = PaddingValues(
+                        horizontal = 10.dp,
+                        vertical = 4.dp
+                    )
+                ) {
+                    Text("〰️ Waves")
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(220.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            HorizontalSoundWaves(
+                settings = waveSettings,
+                activityLevel = when {
+                    isListening -> voiceLevel
+                    isSpeaking -> 0.75f
+                    isLoading -> 0.45f
+                    else -> 0.15f
+                }
+            )
+
+            AvatarFigure(
+                name = avatarName,
+                type = avatarType,
+                color = avatarColor,
+                speaking = isSpeaking
+            )
+        }
+
+        Text(
+            text = avatarName,
+            color = Color.White,
+            fontSize = 20.sp,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.align(Alignment.CenterHorizontally)
+        )
+
+        Text(
+            text = when {
+                isListening -> "आपकी बात सुन रहा हूँ..."
+                isSpeaking -> "जवाब दे रहा हूँ..."
+                else -> "आपसे बातचीत के लिए तैयार"
+            },
+            color = Color.LightGray,
+            fontSize = 12.sp,
+            modifier = Modifier.align(Alignment.CenterHorizontally)
+        )
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        LazyColumn(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            items(messages) { message ->
+                ChatBubble(message)
+            }
+
+            if (isLoading) {
+                item {
+                    Text(
+                        text = "$avatarName जवाब तैयार कर रहा है...",
+                        color = Color.LightGray,
+                        fontSize = 13.sp
+                    )
+                }
+            }
+        }
