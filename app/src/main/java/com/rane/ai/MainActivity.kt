@@ -320,4 +320,178 @@ private fun ChatScreen(onBack: () -> Unit) {
     var textToSpeech by remember {
         mutableStateOf<TextToSpeech?>(null)
     }
-    
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                putExtra(
+                    RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                    RecognizerIntent.LANGUAGE_MODEL_FREE_FORM
+                )
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE, "hi-IN")
+                putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
+            }
+
+            try {
+                speechRecognizer?.startListening(intent)
+                isListening = true
+            } catch (exception: Exception) {
+                recognizedText = "आवाज़ शुरू नहीं हो सकी। दोबारा प्रयास करें।"
+                isListening = false
+            }
+        } else {
+            recognizedText = "माइक्रोफोन की अनुमति आवश्यक है।"
+        }
+    }
+
+    DisposableEffect(context) {
+        var engine: TextToSpeech? = null
+
+        engine = TextToSpeech(context) { status ->
+            if (status == TextToSpeech.SUCCESS) {
+                val result = engine?.setLanguage(Locale("hi", "IN"))
+                ttsReady =
+                    result != TextToSpeech.LANG_MISSING_DATA &&
+                    result != TextToSpeech.LANG_NOT_SUPPORTED
+            }
+        }
+
+        textToSpeech = engine
+
+        val recognizer = if (
+            SpeechRecognizer.isRecognitionAvailable(context)
+        ) {
+            SpeechRecognizer.createSpeechRecognizer(context)
+        } else {
+            null
+        }
+
+        speechRecognizer = recognizer
+
+        recognizer?.setRecognitionListener(
+            object : RecognitionListener {
+
+                override fun onReadyForSpeech(params: Bundle?) {
+                    isListening = true
+                }
+
+                override fun onBeginningOfSpeech() {}
+
+                override fun onRmsChanged(rmsdB: Float) {}
+
+                override fun onBufferReceived(buffer: ByteArray?) {}
+
+                override fun onEndOfSpeech() {
+                    isListening = false
+                }
+
+                override fun onError(error: Int) {
+                    isListening = false
+                    recognizedText = when (error) {
+                        SpeechRecognizer.ERROR_NO_MATCH ->
+                            "आवाज़ समझ नहीं आई। दोबारा बोलें।"
+
+                        SpeechRecognizer.ERROR_NETWORK ->
+                            "आवाज़ पहचानने में नेटवर्क की समस्या है।"
+
+                        SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS ->
+                            "माइक्रोफोन की अनुमति नहीं मिली।"
+
+                        else ->
+                            "आवाज़ पहचानने में समस्या हुई। दोबारा प्रयास करें।"
+                    }
+                }
+
+                override fun onResults(results: Bundle?) {
+                    isListening = false
+
+                    val spoken = results
+                        ?.getStringArrayList(
+                            SpeechRecognizer.RESULTS_RECOGNITION
+                        )
+                        ?.firstOrNull()
+                        .orEmpty()
+                        .trim()
+
+                    if (spoken.isNotBlank()) {
+                        recognizedText = spoken
+
+                        if (!isLoading) {
+                            messages.add(ChatMessage(spoken, true))
+                            isLoading = true
+
+                            requestRaneAI(messages.toList()) { answer ->
+                                messages.add(ChatMessage(answer, false))
+                                isLoading = false
+                            }
+                        }
+                    }
+                }
+
+                override fun onPartialResults(
+                    partialResults: Bundle?
+                ) {}
+
+                override fun onEvent(
+                    eventType: Int,
+                    params: Bundle?
+                ) {}
+            }
+        )
+
+        onDispose {
+            recognizer?.cancel()
+            recognizer?.destroy()
+            engine?.stop()
+            engine?.shutdown()
+            speechRecognizer = null
+            textToSpeech = null
+        }
+    }
+
+    fun sendMessage() {
+        val message = userInput.trim()
+
+        if (message.isNotBlank() && !isLoading) {
+            messages.add(ChatMessage(message, true))
+            userInput = ""
+            isLoading = true
+
+            requestRaneAI(messages.toList()) { answer ->
+                messages.add(ChatMessage(answer, false))
+                isLoading = false
+            }
+        }
+    }
+
+    fun startListening() {
+        if (isLoading) return
+
+        if (
+            ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.RECORD_AUDIO
+            ) == PackageManager.PERMISSION_GRANTED
+        ) {
+            val intent = Intent(
+                RecognizerIntent.ACTION_RECOGNIZE_SPEECH
+            ).apply {
+                putExtra(
+                    RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                    RecognizerIntent.LANGUAGE_MODEL_FREE_FORM
+                )
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE, "hi-IN")
+                putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
+            }
+
+            try {
+                speechRecognizer?.startListening(intent)
+                isListening = true
+            } catch (exception: Exception) {
+                recognizedText = "माइक्रोफोन शुरू नहीं हो सका।"
+            }
+        } else {
+            permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+        }
+    }    
