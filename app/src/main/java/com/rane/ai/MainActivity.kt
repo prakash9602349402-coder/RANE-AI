@@ -827,3 +827,91 @@ private fun AvatarFigure(
         )
     }
 }
+@Composable
+private fun HorizontalSoundWaves(
+    settings: WaveSettings,
+    active: Boolean
+) {
+    val transition = rememberInfiniteTransition()
+
+    val animationProgress by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 6.28318f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(
+                durationMillis = (3000 / settings.speed.coerceAtLeast(0.2f))
+                    .toInt()
+                    .coerceAtLeast(300),
+                easing = LinearEasing
+            ),
+            repeatMode = RepeatMode.Restart
+        )
+    )
+
+    val activityFactor = if (active) 1.5f else 1f
+
+    Canvas(
+        modifier = Modifier.fillMaxSize()
+    ) {
+        val centerY = size.height / 2f
+        val centerX = size.width / 2f
+        val waveCount = settings.count.coerceIn(1, 12)
+
+        for (index in 0 until waveCount) {
+
+            val path = Path()
+            val verticalOffset =
+                (index - (waveCount - 1) / 2f) *
+                    (settings.height * 0.35f)
+
+            val amplitude =
+                settings.height *
+                    activityFactor *
+                    (0.35f + index * 0.04f)
+
+            val phase = animationProgress + index * 0.55f
+
+            for (step in 0..100) {
+                val x = size.width * step / 100f
+
+                val relativeX =
+                    (x - centerX) / centerX
+
+                val envelope =
+                    (1f - relativeX * relativeX)
+                        .coerceAtLeast(0f)
+
+                val y = centerY + verticalOffset +
+                    sin(
+                        (x / size.width * 4.5f * 3.14159f) +
+                            phase
+                    ) * amplitude * envelope
+
+                if (step == 0) {
+                    path.moveTo(x, y)
+                } else {
+                    path.lineTo(x, y)
+                }
+            }
+
+            drawPath(
+                path = path,
+                color = settings.color.copy(
+                    alpha = (settings.glow * 0.20f)
+                        .coerceIn(0f, 1f)
+                ),
+                style = Stroke(
+                    width = settings.thickness * 3f
+                )
+            )
+
+            drawPath(
+                path = path,
+                color = settings.color,
+                style = Stroke(
+                    width = settings.thickness.coerceAtLeast(0.5f)
+                )
+            )
+        }
+    }
+}
