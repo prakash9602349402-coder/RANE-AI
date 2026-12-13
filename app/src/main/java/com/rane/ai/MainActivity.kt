@@ -898,3 +898,79 @@ private fun AvatarFigure(
         }
     }
 }
+@Composable
+private fun HorizontalSoundWaves(
+    settings: WaveSettings,
+    activityLevel: Float
+) {
+    val infiniteTransition = rememberInfiniteTransition(
+        label = "wave_animation"
+    )
+
+    val phase by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = (Math.PI * 2).toFloat(),
+        animationSpec = infiniteRepeatable(
+            animation = tween(
+                durationMillis = (
+                    3000 / settings.speed.coerceAtLeast(0.2f)
+                ).toInt().coerceAtLeast(500),
+                easing = LinearEasing
+            )
+        ),
+        label = "wave_phase"
+    )
+
+    Canvas(
+        modifier = Modifier.fillMaxSize()
+    ) {
+        val centerY = size.height / 2f
+
+        val amplitude = settings.height *
+            if (settings.automatic) {
+                activityLevel.coerceIn(0.1f, 1f)
+            } else {
+                0.7f
+            }
+
+        val waveCount = settings.count.coerceIn(1, 10)
+
+        for (wave in 0 until waveCount) {
+
+            val offset = wave * 0.55f
+            val path = Path()
+
+            for (step in 0..100) {
+
+                val x = size.width * step / 100f
+                val progress = step / 100f
+
+                val y = centerY +
+                    sin(
+                        progress * Math.PI * 5 +
+                        phase +
+                        offset
+                    ).toFloat() * amplitude *
+                    (0.45f + wave * 0.08f)
+
+                if (step == 0) {
+                    path.moveTo(x, y)
+                } else {
+                    path.lineTo(x, y)
+                }
+            }
+
+            drawPath(
+                path = path,
+                color = settings.color.copy(
+                    alpha = (
+                        settings.glow / (wave + 1)
+                    ).coerceIn(0.08f, 0.8f)
+                ),
+                style = androidx.compose.ui.graphics.drawscope.Stroke(
+                    width = settings.thickness
+                )
+            )
+        }
+    }
+}
