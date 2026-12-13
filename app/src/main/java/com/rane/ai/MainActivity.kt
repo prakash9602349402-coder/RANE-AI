@@ -974,3 +974,151 @@ private fun HorizontalSoundWaves(
         }
     }
 }
+@Composable
+private fun AvatarStudio(
+    name: String,
+    type: String,
+    color: Color,
+    onNameChange: (String) -> Unit,
+    onTypeChange: (String) -> Unit,
+    onColorChange: (Color) -> Unit,
+    onBack: () -> Unit
+) {
+    val avatarTypes = listOf(
+        "Robot",
+        "Human",
+        "Hybrid",
+        "Cartoon"
+    )
+
+    val avatarColors = listOf(
+        Color(0xFF8B6CFF),
+        Color(0xFF2196F3),
+        Color(0xFF00A88F),
+        Color(0xFFE85D75),
+        Color(0xFFFFA726),
+        Color(0xFF9C27B0)
+    )
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(RaneBackground)
+            .padding(20.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            TextButton(onClick = onBack) {
+                Text("← वापस")
+            }
+
+            Spacer(modifier = Modifier.width(12.dp))
+
+            Text(
+                text = "Avatar Studio",
+                color = Color.White,
+                fontSize = 23.sp,
+                fontWeight = FontWeight.Bold
+            )
+        }
+
+        Spacer(modifier = Modifier.height(18.dp))
+
+        AvatarFigure(
+            name = name,
+            type = type,
+            color = color,
+            speaking = false
+        )
+
+        Spacer(modifier = Modifier.height(20.dp))
+
+        Text(
+            text = "Avatar का नाम",
+            color = Color.White,
+            fontWeight = FontWeight.Bold
+        )
+
+        OutlinedTextField(
+            value = name,
+            onValueChange = onNameChange,
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            placeholder = {
+                Text("नाम लिखें")
+            }
+        )
+
+        Spacer(modifier = Modifier.height(18.dp))
+
+        Text(
+            text = "Avatar का प्रकार",
+            color = Color.White,
+            fontWeight = FontWeight.Bold
+        )
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            avatarTypes.forEach { avatarType ->
+                OutlinedButton(
+                    onClick = {
+                        onTypeChange(avatarType)
+                    },
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(4.dp)
+                ) {
+                    Text(
+                        text = avatarType,
+                        fontSize = 10.sp
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(18.dp))
+
+        Text(
+            text = "Avatar का रंग",
+            color = Color.White,
+            fontWeight = FontWeight.Bold
+        )
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceEvenly
+        ) {
+            avatarColors.forEach { selectedColor ->
+                Surface(
+                    modifier = Modifier.size(38.dp),
+                    shape = CircleShape,
+                    color = selectedColor,
+                    onClick = {
+                        onColorChange(selectedColor)
+                    },
+                    border = if (color == selectedColor) {
+                        androidx.compose.foundation.BorderStroke(
+                            3.dp,
+                            Color.White
+                        )
+                    } else {
+                        null
+                    }
+                ) {}
+            }
+        }
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        Button(
+            onClick = onBack,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("परिवर्तन लागू करें")
+        }
+    }
+}
