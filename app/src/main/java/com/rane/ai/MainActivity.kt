@@ -570,10 +570,7 @@ private fun MainScreen(
                 .height(220.dp),
             contentAlignment = Alignment.Center
         ) {
-            HorizontalSoundWaves(
-                settings = waveSettings.copy(
-                    color = avatarColor,
-                    automatic = waveSettings.automatic
+            settings = waveSettings,
                 ),
                 activityLevel = when {
                     isListening -> voiceLevel
