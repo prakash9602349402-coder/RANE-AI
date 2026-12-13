@@ -1257,3 +1257,34 @@ private fun WaveStudio(
         }
     }
 }
+@Composable
+private fun ChatBubble(message: ChatMessage) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = if (message.isUser) {
+            Arrangement.End
+        } else {
+            Arrangement.Start
+        }
+    ) {
+        Surface(
+            color = if (message.isUser) {
+                RanePurple
+            } else {
+                RaneCard
+            },
+            shape = RoundedCornerShape(16.dp),
+            modifier = Modifier.widthIn(max = 300.dp)
+        ) {
+            Text(
+                text = message.text,
+                color = Color.White,
+                fontSize = 15.sp,
+                modifier = Modifier.padding(
+                    horizontal = 14.dp,
+                    vertical = 10.dp
+                )
+            )
+        }
+    }
+}
