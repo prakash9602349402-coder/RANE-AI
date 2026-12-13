@@ -156,3 +156,128 @@ private fun RaneAIApp() {
         }
     }
 }
+private fun requestRaneAI(
+    userMessage: String,
+    onResult: (String) -> Unit
+) {
+    thread {
+        var answer = ""
+
+        try {
+            val connection =
+                URL(RANE_API_URL).openConnection() as HttpURLConnection
+
+            connection.requestMethod = "POST"
+            connection.connectTimeout = 20000
+            connection.readTimeout = 30000
+            connection.doOutput = true
+            connection.setRequestProperty(
+                "Content-Type",
+                "application/json"
+            )
+
+            val messageObject = JSONObject().apply {
+                put("role", "user")
+                put("content", userMessage)
+            }
+
+            val requestBody = JSONObject().apply {
+                put("messages", JSONArray().put(messageObject))
+            }
+
+            connection.outputStream.use { output ->
+                output.write(
+                    requestBody.toString().toByteArray(Charsets.UTF_8)
+                )
+            }
+
+            val responseCode = connection.responseCode
+
+            val responseStream =
+                if (responseCode in 200..299) {
+                    connection.inputStream
+                } else {
+                    connection.errorStream
+                }
+
+            val responseText = responseStream
+                ?.bufferedReader()
+                ?.use { it.readText() }
+                ?: ""
+
+            if (responseCode in 200..299) {
+                val json = JSONObject(responseText)
+                answer = json.optString("reply", "").trim()
+
+                if (answer.isBlank()) {
+                    answer = "AI से खाली जवाब मिला। कृपया दोबारा प्रयास करें।"
+                }
+            } else {
+                answer = "सर्वर में समस्या है। कृपया थोड़ी देर बाद प्रयास करें।"
+            }
+
+            connection.disconnect()
+
+        } catch (e: Exception) {
+            answer = "इंटरनेट कनेक्शन या AI सर्वर से जुड़ने में समस्या हुई।"
+        }
+
+        Handler(Looper.getMainLooper()).post {
+            onResult(answer)
+        }
+    }
+}
+
+@Composable
+private fun WelcomeScreen(
+    onStart: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(RaneBackground)
+            .padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+
+        Text(
+            text = "R@NE AI",
+            color = Color.White,
+            fontSize = 34.sp,
+            fontWeight = FontWeight.Bold
+        )
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Text(
+            text = "आपका AI सहायक",
+            color = Color.LightGray,
+            fontSize = 18.sp
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Text(
+            text = "एक साझा दिमाग, Android और Web के लिए",
+            color = Color.Gray,
+            fontSize = 13.sp,
+            textAlign = TextAlign.Center
+        )
+
+        Spacer(modifier = Modifier.height(32.dp))
+
+        Button(
+            onClick = onStart,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = RanePurple
+            ),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(
+                text = "शुरू करें",
+                fontSize = 17.sp
+            )
+        }
+    }
+}
