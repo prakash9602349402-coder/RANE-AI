@@ -281,3 +281,168 @@ private fun WelcomeScreen(
         }
     }
 }
+@Composable
+private fun MainScreen(
+    avatarName: String,
+    avatarType: String,
+    avatarColor: Color,
+    waveSettings: WaveSettings,
+    onAvatarStudio: () -> Unit,
+    onWaveStudio: () -> Unit
+) {
+    val context = LocalContext.current
+
+    val messages = remember {
+        mutableStateListOf<ChatMessage>()
+    }
+
+    var inputText by remember {
+        mutableStateOf("")
+    }
+
+    var statusText by remember {
+        mutableStateOf("R@NE AI तैयार है")
+    }
+
+    var isListening by remember {
+        mutableStateOf(false)
+    }
+
+    var isLoading by remember {
+        mutableStateOf(false)
+    }
+
+    var ttsEngine by remember {
+        mutableStateOf<TextToSpeech?>(null)
+    }
+
+    var speechRecognizer by remember {
+        mutableStateOf<SpeechRecognizer?>(null)
+    }
+
+    val permissionLauncher =
+        rememberLauncherForActivityResult(
+            ActivityResultContracts.RequestPermission()
+        ) { granted ->
+            if (granted) {
+                statusText = "माइक्रोफोन की अनुमति मिल गई"
+                isListening = true
+            } else {
+                statusText = "माइक्रोफोन की अनुमति आवश्यक है"
+            }
+        }
+
+    DisposableEffect(context) {
+
+        val engine = TextToSpeech(context) { result ->
+            if (result == TextToSpeech.SUCCESS) {
+                engineLanguage@ run {
+                    ttsEngine?.language = Locale("hi", "IN")
+                }
+            }
+        }
+
+        ttsEngine = engine
+
+        engine.setOnUtteranceProgressListener(
+            object : UtteranceProgressListener() {
+
+                override fun onStart(utteranceId: String) {
+                }
+
+                override fun onDone(utteranceId: String) {
+                }
+
+                override fun onError(utteranceId: String) {
+                }
+            }
+        )
+
+        if (SpeechRecognizer.isRecognitionAvailable(context)) {
+
+            val recognizer =
+                SpeechRecognizer.createSpeechRecognizer(context)
+
+            speechRecognizer = recognizer
+
+            recognizer.setRecognitionListener(
+                object : RecognitionListener {
+
+                    override fun onReadyForSpeech(params: Bundle?) {
+                        statusText = "सुन रहा हूँ..."
+                    }
+
+                    override fun onBeginningOfSpeech() {
+                        statusText = "आपकी आवाज़ सुन रहा हूँ"
+                    }
+
+                    override fun onRmsChanged(rmsdB: Float) {
+                    }
+
+                    override fun onBufferReceived(buffer: ByteArray?) {
+                    }
+
+                    override fun onEndOfSpeech() {
+                        isListening = false
+                        statusText = "आपकी बात समझ रहा हूँ..."
+                    }
+
+                    override fun onError(error: Int) {
+                        isListening = false
+                        statusText = "आवाज़ पहचानने में समस्या हुई"
+                    }
+
+                    override fun onResults(results: Bundle?) {
+                        isListening = false
+
+                        val spokenText = results
+                            ?.getStringArrayList(
+                                SpeechRecognizer.RESULTS_RECOGNITION
+                            )
+                            ?.firstOrNull()
+                            ?.trim()
+                            .orEmpty()
+
+                        if (spokenText.isNotBlank()) {
+                            messages.add(
+                                ChatMessage(spokenText, true)
+                            )
+
+                            isLoading = true
+                            statusText = "AI जवाब तैयार कर रहा है..."
+
+                            requestRaneAI(spokenText) { answer ->
+                                messages.add(
+                                    ChatMessage(answer, false)
+                                )
+                                isLoading = false
+                                statusText = "R@NE AI तैयार है"
+                            }
+                        } else {
+                            statusText = "आवाज़ समझ नहीं आई"
+                        }
+                    }
+
+                    override fun onPartialResults(
+                        partialResults: Bundle?
+                    ) {
+                    }
+
+                    override fun onEvent(
+                        eventType: Int,
+                        params: Bundle?
+                    ) {
+                    }
+                }
+            )
+        }
+
+        onDispose {
+            speechRecognizer?.destroy()
+            speechRecognizer = null
+
+            ttsEngine?.stop()
+            ttsEngine?.shutdown()
+            ttsEngine = null
+        }
+    }
