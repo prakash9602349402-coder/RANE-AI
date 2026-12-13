@@ -594,3 +594,112 @@ private fun MainScreen(
         }
 
         Spacer(modifier = Modifier.height(8.dp))
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            items(messages) { message ->
+                ChatBubble(message = message)
+            }
+
+            if (isLoading) {
+                item {
+                    Text(
+                        text = "R@NE AI सोच रहा है...",
+                        color = Color.LightGray,
+                        fontSize = 13.sp
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        OutlinedTextField(
+            value = inputText,
+            onValueChange = { inputText = it },
+            modifier = Modifier.fillMaxWidth(),
+            placeholder = {
+                Text("अपना संदेश लिखें...")
+            },
+            enabled = !isLoading,
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedTextColor = Color.White,
+                unfocusedTextColor = Color.White,
+                focusedBorderColor = RanePurple,
+                unfocusedBorderColor = Color.Gray,
+                focusedPlaceholderColor = Color.Gray,
+                unfocusedPlaceholderColor = Color.Gray,
+                cursorColor = Color.White
+            ),
+            shape = RoundedCornerShape(16.dp),
+            maxLines = 4
+        )
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Button(
+                onClick = { sendMessage() },
+                enabled = !isLoading && inputText.isNotBlank(),
+                modifier = Modifier.weight(1f),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = RanePurple
+                )
+            ) {
+                Text("भेजें")
+            }
+
+            OutlinedButton(
+                onClick = {
+                    if (isListening) {
+                        speechRecognizer?.stopListening()
+                        isListening = false
+                        statusText = "सुनना बंद किया"
+                    } else {
+                        startListening()
+                    }
+                },
+                modifier = Modifier.weight(1f)
+            ) {
+                Text(
+                    if (isListening) "रोकें" else "🎙️ बोलें"
+                )
+            }
+
+            OutlinedButton(
+                onClick = { speakLastAnswer() },
+                modifier = Modifier.weight(1f)
+            ) {
+                Text("🔊 सुनें")
+            }
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            OutlinedButton(
+                onClick = onAvatarStudio,
+                modifier = Modifier.weight(1f)
+            ) {
+                Text("अवतार")
+            }
+
+            OutlinedButton(
+                onClick = onWaveStudio,
+                modifier = Modifier.weight(1f)
+            ) {
+                Text("वेव सेटिंग")
+            }
+        }
+    }
+}
