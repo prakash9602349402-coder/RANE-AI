@@ -703,3 +703,127 @@ private fun MainScreen(
         }
     }
 }
+@Composable
+private fun ChatBubble(
+    message: ChatMessage
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = if (message.isUser) {
+            Arrangement.End
+        } else {
+            Arrangement.Start
+        }
+    ) {
+        Surface(
+            color = if (message.isUser) {
+                RanePurple
+            } else {
+                RaneCard
+            },
+            shape = RoundedCornerShape(16.dp),
+            modifier = Modifier.widthIn(max = 300.dp)
+        ) {
+            Text(
+                text = message.text,
+                color = Color.White,
+                fontSize = 15.sp,
+                modifier = Modifier.padding(12.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun AvatarFigure(
+    name: String,
+    type: String,
+    color: Color
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+
+        Box(
+            modifier = Modifier
+                .size(width = 116.dp, height = 126.dp),
+            contentAlignment = Alignment.Center
+        ) {
+
+            Canvas(
+                modifier = Modifier.fillMaxSize()
+            ) {
+                val centerX = size.width / 2f
+                val headRadius = size.width * 0.27f
+
+                drawCircle(
+                    color = color.copy(alpha = 0.18f),
+                    radius = headRadius * 1.35f,
+                    center = androidx.compose.ui.geometry.Offset(
+                        centerX,
+                        size.height * 0.30f
+                    )
+                )
+
+                drawCircle(
+                    color = color,
+                    radius = headRadius,
+                    center = androidx.compose.ui.geometry.Offset(
+                        centerX,
+                        size.height * 0.30f
+                    )
+                )
+
+                drawRoundRect(
+                    color = color.copy(alpha = 0.85f),
+                    topLeft = androidx.compose.ui.geometry.Offset(
+                        size.width * 0.22f,
+                        size.height * 0.57f
+                    ),
+                    size = androidx.compose.ui.geometry.Size(
+                        size.width * 0.56f,
+                        size.height * 0.38f
+                    ),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(
+                        24f,
+                        24f
+                    )
+                )
+
+                drawCircle(
+                    color = Color.White,
+                    radius = 4.dp.toPx(),
+                    center = androidx.compose.ui.geometry.Offset(
+                        centerX - 12.dp.toPx(),
+                        size.height * 0.30f
+                    )
+                )
+
+                drawCircle(
+                    color = Color.White,
+                    radius = 4.dp.toPx(),
+                    center = androidx.compose.ui.geometry.Offset(
+                        centerX + 12.dp.toPx(),
+                        size.height * 0.30f
+                    )
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(4.dp))
+
+        Text(
+            text = name,
+            color = Color.White,
+            fontSize = 17.sp,
+            fontWeight = FontWeight.Bold
+        )
+
+        Text(
+            text = type,
+            color = Color.LightGray,
+            fontSize = 12.sp
+        )
+    }
+}
