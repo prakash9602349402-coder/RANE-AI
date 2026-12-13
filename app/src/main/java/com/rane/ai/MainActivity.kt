@@ -475,3 +475,236 @@ private fun MainScreen(
             permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
         }
     }
+    fun speakLastAnswer() {
+        val answer = messages.lastOrNull { !it.isUser }?.text
+            ?: return
+
+        val engine = textToSpeech
+
+        if (engine != null && ttsReady) {
+            engine.setOnUtteranceProgressListener(
+                object : android.speech.tts.UtteranceProgressListener() {
+
+                    override fun onStart(utteranceId: String?) {
+                        Handler(Looper.getMainLooper()).post {
+                            isSpeaking = true
+                        }
+                    }
+
+                    override fun onDone(utteranceId: String?) {
+                        Handler(Looper.getMainLooper()).post {
+                            isSpeaking = false
+                        }
+                    }
+
+                    override fun onError(utteranceId: String?) {
+                        Handler(Looper.getMainLooper()).post {
+                            isSpeaking = false
+                        }
+                    }
+                }
+            )
+
+            engine.speak(
+                answer,
+                TextToSpeech.QUEUE_FLUSH,
+                null,
+                "RANE_AI_REPLY"
+            )
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(RaneBackground)
+            .padding(12.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column {
+                Text(
+                    text = "R@NE AI",
+                    color = Color.White,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 23.sp
+                )
+                Text(
+                    text = "आपका AI साथी",
+                    color = Color.LightGray,
+                    fontSize = 12.sp
+                )
+            }
+
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                OutlinedButton(
+                    onClick = onAvatarStudio,
+                    contentPadding = PaddingValues(
+                        horizontal = 10.dp,
+                        vertical = 4.dp
+                    )
+                ) {
+                    Text("👤 Avatar")
+                }
+
+                OutlinedButton(
+                    onClick = onWaveStudio,
+                    contentPadding = PaddingValues(
+                        horizontal = 10.dp,
+                        vertical = 4.dp
+                    )
+                ) {
+                    Text("〰️ Waves")
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(220.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            HorizontalSoundWaves(
+                settings = waveSettings.copy(
+                    color = avatarColor,
+                    automatic = waveSettings.automatic
+                ),
+                activityLevel = when {
+                    isListening -> voiceLevel
+                    isSpeaking -> 0.75f
+                    isLoading -> 0.45f
+                    else -> 0.15f
+                }
+            )
+
+            AvatarFigure(
+                name = avatarName,
+                type = avatarType,
+                color = avatarColor,
+                speaking = isSpeaking
+            )
+        }
+
+        Text(
+            text = avatarName,
+            color = Color.White,
+            fontSize = 20.sp,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.align(Alignment.CenterHorizontally)
+        )
+
+        Text(
+            text = if (isListening) {
+                "आपकी बात सुन रहा हूँ..."
+            } else if (isSpeaking) {
+                "जवाब दे रहा हूँ..."
+            } else {
+                "आपसे बातचीत के लिए तैयार"
+            },
+            color = Color.LightGray,
+            fontSize = 12.sp,
+            modifier = Modifier.align(Alignment.CenterHorizontally)
+        )
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        LazyColumn(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            items(messages) { message ->
+                ChatBubble(message)
+            }
+
+            if (isLoading) {
+                item {
+                    Text(
+                        text = "$avatarName जवाब तैयार कर रहा है...",
+                        color = Color.LightGray,
+                        fontSize = 13.sp
+                    )
+                }
+            }
+        }
+
+        if (recognizedText.isNotBlank()) {
+            Text(
+                text = "पहचानी गई आवाज़: $recognizedText",
+                color = Color.LightGray,
+                fontSize = 12.sp
+            )
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            OutlinedTextField(
+                value = userInput,
+                onValueChange = { userInput = it },
+                modifier = Modifier.weight(1f),
+                enabled = !isLoading,
+                placeholder = {
+                    Text("💭 यहाँ संदेश लिखें...")
+                },
+                maxLines = 3
+            )
+
+            Spacer(modifier = Modifier.width(6.dp))
+
+            Button(
+                onClick = { sendMessage() },
+                enabled = userInput.isNotBlank() && !isLoading
+            ) {
+                Text("➤")
+            }
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Button(
+                onClick = {
+                    if (isListening) {
+                        speechRecognizer?.stopListening()
+                        isListening = false
+                    } else {
+                        startListening()
+                    }
+                },
+                enabled = !isLoading && !isSpeaking,
+                modifier = Modifier.weight(1f)
+            ) {
+                Text(if (isListening) "सुनना बंद करें" else "🎙️ बोलें")
+            }
+
+            Button(
+                onClick = {
+                    if (isSpeaking) {
+                        textToSpeech?.stop()
+                        isSpeaking = false
+                    } else {
+                        speakLastAnswer()
+                    }
+                },
+                enabled = ttsReady,
+                modifier = Modifier.weight(1f)
+            ) {
+                Text(if (isSpeaking) "आवाज़ रोकें" else "🔊 सुनें")
+            }
+        }
+    }
+}
