@@ -1,4 +1,3 @@
-
 package com.rane.ai
 
 import android.Manifest
@@ -118,3 +117,157 @@ class MainActivity : ComponentActivity() {
         }
     }
 }
+
+@Composable
+fun RaneAIApp() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    var currentScreen by remember { mutableStateOf("main") }
+    var avatar by remember { mutableStateOf(AvatarProfile()) }
+    var waveSettings by remember { mutableStateOf(WaveSettings()) }
+
+    val messages = remember {
+        mutableStateListOf<ChatMessage>()
+    }
+
+    var messageInput by remember { mutableStateOf("") }
+    var isListening by remember { mutableStateOf(false) }
+    var isSpeaking by remember { mutableStateOf(false) }
+    var isLoading by remember { mutableStateOf(false) }
+    var voiceStatus by remember { mutableStateOf("तैयार हूँ") }
+
+    var speechRecognizer by remember {
+        mutableStateOf<SpeechRecognizer?>(null)
+    }
+
+    var ttsEngine by remember {
+        mutableStateOf<TextToSpeech?>(null)
+    }
+
+    val permissionLauncher =
+        rememberLauncherForActivityResult(
+            ActivityResultContracts.RequestPermission()
+        ) { granted ->
+            if (granted) {
+                startVoiceRecognition(
+                    speechRecognizer,
+                    context
+                )
+            } else {
+                voiceStatus = "माइक्रोफोन अनुमति आवश्यक है"
+            }
+        }
+
+    fun stopSpeaking() {
+        ttsEngine?.stop()
+        isSpeaking = false
+    }
+
+    fun speakAnswer(text: String) {
+        val engine = ttsEngine ?: return
+
+        val cleanText = text
+            .replace(Regex("```[\\s\\S]*?```"), " ")
+            .replace(Regex("```|[#*_`>]"), "")
+            .replace(Regex("\\s+"), " ")
+            .trim()
+
+        if (cleanText.isNotBlank()) {
+            stopSpeaking()
+            val result = engine.speak(
+                cleanText,
+                TextToSpeech.QUEUE_FLUSH,
+                null,
+                "RANE_AI_REPLY"
+            )
+            isSpeaking = result == TextToSpeech.SUCCESS
+        }
+    }
+
+    fun sendMessage(text: String) {
+        val cleanMessage = text.trim()
+        if (cleanMessage.isEmpty() || isLoading) return
+
+        messages.add(
+            ChatMessage(text = cleanMessage, isUser = true)
+        )
+        messageInput = ""
+        isLoading = true
+
+        scope.launch {
+            val answer = sendRaneMessage(cleanMessage)
+            messages.add(
+                ChatMessage(text = answer, isUser = false)
+            )
+            isLoading = false
+            speakAnswer(answer)
+        }
+    }
+
+    DisposableEffect(context) {
+        val engine = TextToSpeech(context) { status ->
+            if (status == TextToSpeech.SUCCESS) {
+                engineLanguageSetup(ttsEngine)
+            }
+        }
+
+        ttsEngine = engine
+
+        val recognizer = if (
+            SpeechRecognizer.isRecognitionAvailable(context)
+        ) {
+            SpeechRecognizer.createSpeechRecognizer(context)
+        } else {
+            null
+        }
+
+        speechRecognizer = recognizer
+
+        recognizer?.setRecognitionListener(
+            object : RecognitionListener {
+                override fun onReadyForSpeech(params: Bundle?) {
+                    voiceStatus = "सुन रहा हूँ..."
+                }
+
+                override fun onBeginningOfSpeech() {}
+                override fun onRmsChanged(rmsdB: Float) {}
+                override fun onBufferReceived(buffer: ByteArray?) {}
+                override fun onEndOfSpeech() {
+                    isListening = false
+                    voiceStatus = "जवाब तैयार हो रहा है..."
+                }
+
+                override fun onError(error: Int) {
+                    isListening = false
+                    voiceStatus = "आवाज़ पहचानने में समस्या हुई"
+                }
+
+                override fun onResults(results: Bundle?) {
+                    isListening = false
+                    val spokenText = results
+                        ?.getStringArrayList(
+                            SpeechRecognizer.RESULTS_RECOGNITION
+                        )
+                        ?.firstOrNull()
+
+                    if (!spokenText.isNullOrBlank()) {
+                        sendMessage(spokenText)
+                    } else {
+                        voiceStatus = "आवाज़ समझ नहीं आई"
+                    }
+                }
+
+                override fun onPartialResults(results: Bundle?) {}
+                override fun onEvent(eventType: Int, params: Bundle?) {}
+            }
+        )
+
+        onDispose {
+            recognizer?.destroy()
+            engine.stop()
+            engine.shutdown()
+            speechRecognizer = null
+            ttsEngine = null
+        }
+    }
