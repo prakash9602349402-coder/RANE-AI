@@ -271,3 +271,122 @@ fun RaneAIApp() {
             ttsEngine = null
         }
     }
+    when (currentScreen) {
+        "main" -> MainScreen(
+            messages = messages,
+            messageInput = messageInput,
+            onMessageChange = { messageInput = it },
+            isListening = isListening,
+            isSpeaking = isSpeaking,
+            isLoading = isLoading,
+            voiceStatus = voiceStatus,
+            avatar = avatar,
+            waveSettings = waveSettings,
+            onSend = {
+                sendMessage(messageInput)
+            },
+            onVoice = {
+                if (isListening) {
+                    speechRecognizer?.stopListening()
+                    isListening = false
+                    voiceStatus = "तैयार हूँ"
+                } else {
+                    if (isSpeaking) stopSpeaking()
+
+                    if (
+                        ContextCompat.checkSelfPermission(
+                            context,
+                            Manifest.permission.RECORD_AUDIO
+                        ) == PackageManager.PERMISSION_GRANTED
+                    ) {
+                        startVoiceRecognition(
+                            speechRecognizer,
+                            context
+                        )
+                    } else {
+                        permissionLauncher.launch(
+                            Manifest.permission.RECORD_AUDIO
+                        )
+                    }
+                }
+            },
+            onAvatar = { currentScreen = "avatar" },
+            onWaves = { currentScreen = "waves" },
+            onStopSpeaking = { stopSpeaking() }
+        )
+
+        "avatar" -> AvatarStudio(
+            avatar = avatar,
+            onAvatarChange = { avatar = it },
+            onBack = { currentScreen = "main" }
+        )
+
+        "waves" -> WaveStudio(
+            settings = waveSettings,
+            onSettingsChange = { waveSettings = it },
+            onBack = { currentScreen = "main" }
+        )
+    }
+}
+
+private fun engineLanguageSetup(
+    engine: TextToSpeech?
+) {
+    engine ?: return
+
+    val result = engine.setLanguage(
+        Locale("hi", "IN")
+    )
+
+    if (
+        result == TextToSpeech.LANG_MISSING_DATA ||
+        result == TextToSpeech.LANG_NOT_SUPPORTED
+    ) {
+        engine.language = Locale.getDefault()
+    }
+
+    engine.setSpeechRate(0.90f)
+    engine.setPitch(0.75f)
+}
+
+private fun startVoiceRecognition(
+    recognizer: SpeechRecognizer?,
+    context: android.content.Context
+) {
+    recognizer ?: return
+
+    val intent = Intent(
+        RecognizerIntent.ACTION_RECOGNIZE_SPEECH
+    ).apply {
+        putExtra(
+            RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+            RecognizerIntent.LANGUAGE_MODEL_FREE_FORM
+        )
+        putExtra(
+            RecognizerIntent.EXTRA_LANGUAGE,
+            "hi-IN"
+        )
+        putExtra(
+            RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE,
+            "hi-IN"
+        )
+        putExtra(
+            RecognizerIntent.EXTRA_MAX_RESULTS,
+            3
+        )
+        putExtra(
+            RecognizerIntent.EXTRA_PARTIAL_RESULTS,
+            true
+        )
+    }
+
+    try {
+        recognizer.startListening(intent)
+    } catch (e: Exception) {
+        android.util.Log.e(
+            "RANE_AI",
+            "Voice recognition start failed",
+            e
+        )
+    }
+}
