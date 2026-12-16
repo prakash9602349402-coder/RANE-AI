@@ -1,4 +1,3 @@
-
 package com.rane.ai
 
 import android.Manifest
@@ -110,6 +109,173 @@ class MainActivity : ComponentActivity() {
                 RaneAIApp()
             }
         }
+    }
+}
+
+@Composable
+fun RaneAIApp() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    var currentScreen by remember { mutableStateOf("main") }
+    var avatar by remember { mutableStateOf(AvatarProfile()) }
+    var waveSettings by remember { mutableStateOf(WaveSettings()) }
+
+    val messages = remember {
+        mutableStateListOf<ChatMessage>()
+    }
+
+    var messageInput by remember { mutableStateOf("") }
+    var isListening by remember { mutableStateOf(false) }
+    var isSpeaking by remember { mutableStateOf(false) }
+    var isLoading by remember { mutableStateOf(false) }
+    var voiceStatus by remember { mutableStateOf("तैयार हूँ") }
+
+    val ttsEngine = remember {
+        mutableStateOf<TextToSpeech?>(null)
+    }
+
+    val speechRecognizer = remember {
+        mutableStateOf<SpeechRecognizer?>(null)
+    }
+
+    val latestAnswer = remember {
+        mutableStateOf("")
+    }
+
+    val requestPermission =
+        rememberLauncherForActivityResult(
+            ActivityResultContracts.RequestPermission()
+        ) { granted ->
+            if (granted) {
+                isListening = true
+                voiceStatus = "सुन रहा हूँ..."
+            } else {
+                voiceStatus = "माइक्रोफोन अनुमति आवश्यक है"
+            }
+        }
+
+    DisposableEffect(context) {
+        val engine = TextToSpeech(context) { result ->
+            if (result == TextToSpeech.SUCCESS) {
+                ttsEngine.value?.language = Locale("hi", "IN")
+            }
+        }
+
+        ttsEngine.value = engine
+
+        onDispose {
+            speechRecognizer.value?.destroy()
+            speechRecognizer.value = null
+
+            engine.stop()
+            engine.shutdown()
+            ttsEngine.value = null
+        }
+    }
+
+    fun stopSpeaking() {
+        ttsEngine.value?.stop()
+        isSpeaking = false
+    }
+
+    fun speakAnswer(text: String) {
+        val engine = ttsEngine.value ?: return
+        stopSpeaking()
+
+        val cleanText = text
+            .replace(Regex("```[\\s\\S]*?```"), " ")
+            .replace(Regex("[#*_`>]"), "")
+            .replace(Regex("\\s+"), " ")
+            .trim()
+
+        if (cleanText.isNotBlank()) {
+            val result = engine.speak(
+                cleanText,
+                TextToSpeech.QUEUE_FLUSH,
+                null,
+                "RANE_AI_REPLY"
+            )
+
+            isSpeaking = result == TextToSpeech.SUCCESS
+        }
+    }
+
+    fun startListening() {
+        if (isSpeaking) stopSpeaking()
+
+        if (!SpeechRecognizer.isRecognitionAvailable(context)) {
+            voiceStatus = "इस डिवाइस पर Voice Recognition उपलब्ध नहीं है"
+            return
+        }
+
+        if (ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.RECORD_AUDIO
+            ) != PackageManager.PERMISSION_GRANTED
+        ) {
+            requestPermission.launch(Manifest.permission.RECORD_AUDIO)
+            return
+        }
+
+        isListening = true
+        voiceStatus = "सुन रहा हूँ..."
+    }
+
+    when (currentScreen) {
+        "main" -> MainScreen(
+            messages = messages,
+            messageInput = messageInput,
+            onMessageChange = { messageInput = it },
+            isListening = isListening,
+            isSpeaking = isSpeaking,
+            isLoading = isLoading,
+            voiceStatus = voiceStatus,
+            avatar = avatar,
+            waveSettings = waveSettings,
+            onSend = {
+                val text = messageInput.trim()
+                if (text.isNotEmpty() && !isLoading) {
+                    messages.add(ChatMessage(text = text, isUser = true))
+                    messageInput = ""
+                    isLoading = true
+
+                    scope.launch {
+                        val answer = sendRaneMessage(text)
+                        messages.add(
+                            ChatMessage(text = answer, isUser = false)
+                        )
+                        latestAnswer.value = answer
+                        isLoading = false
+                        speakAnswer(answer)
+                    }
+                }
+            },
+            onVoice = {
+                if (isListening) {
+                    speechRecognizer.value?.stopListening()
+                    isListening = false
+                    voiceStatus = "तैयार हूँ"
+                } else {
+                    startListening()
+                }
+            },
+            onAvatar = { currentScreen = "avatar" },
+            onWaves = { currentScreen = "waves" },
+            onStopSpeaking = { stopSpeaking() }
+        )
+
+        "avatar" -> AvatarStudio(
+            avatar = avatar,
+            onAvatarChange = { avatar = it },
+            onBack = { currentScreen = "main" }
+        )
+
+        "waves" -> WaveStudio(
+            settings = waveSettings,
+            onSettingsChange = { waveSettings = it },
+            onBack = { currentScreen = "main" }
+        )
     }
 }
 
