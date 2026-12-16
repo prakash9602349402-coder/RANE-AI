@@ -279,3 +279,88 @@ fun RaneAIApp() {
     }
 }
 
+private suspend fun sendRaneMessage(
+    userMessage: String
+): String = withContext(Dispatchers.IO) {
+
+    var connection: HttpURLConnection? = null
+
+    try {
+        connection = (URL(RANE_API_URL).openConnection()
+                as HttpURLConnection).apply {
+            requestMethod = "POST"
+            connectTimeout = 20000
+            readTimeout = 60000
+            doOutput = true
+            setRequestProperty(
+                "Content-Type",
+                "application/json; charset=utf-8"
+            )
+            setRequestProperty("Accept", "application/json")
+        }
+
+        val requestBody = JSONObject().apply {
+            put(
+                "messages",
+                org.json.JSONArray().put(
+                    JSONObject().apply {
+                        put("role", "user")
+                        put("content", userMessage)
+                    }
+                )
+            )
+        }
+
+        connection.outputStream.use { output ->
+            output.write(
+                requestBody.toString().toByteArray(Charsets.UTF_8)
+            )
+            output.flush()
+        }
+
+        val responseCode = connection.responseCode
+
+        val responseStream = if (responseCode in 200..299) {
+            connection.inputStream
+        } else {
+            connection.errorStream
+        }
+
+        val responseText = responseStream?.bufferedReader()?.use {
+            it.readText()
+        }.orEmpty()
+
+        if (responseCode !in 200..299) {
+            return@withContext when (responseCode) {
+                401, 403 -> "AI सेवा की अनुमति में समस्या है।"
+                429 -> "अभी सर्वर पर अधिक अनुरोध हैं। थोड़ी देर बाद प्रयास करें।"
+                in 500..599 -> "AI सर्वर में अस्थायी समस्या है।"
+                else -> "सर्वर से जवाब नहीं मिला। कृपया फिर प्रयास करें।"
+            }
+        }
+
+        if (responseText.isBlank()) {
+            return@withContext "AI सर्वर से खाली जवाब मिला।"
+        }
+
+        val json = JSONObject(responseText)
+
+        val reply = json.optString("reply", "").trim()
+
+        if (reply.isNotBlank()) {
+            reply
+        } else {
+            "AI से उपयोगी जवाब नहीं मिला। कृपया फिर प्रयास करें।"
+        }
+
+    } catch (e: java.net.SocketTimeoutException) {
+        "सर्वर से जवाब आने में अधिक समय लग रहा है।"
+    } catch (e: java.net.UnknownHostException) {
+        "इंटरनेट कनेक्शन उपलब्ध नहीं है।"
+    } catch (e: Exception) {
+        "AI से संपर्क करने में समस्या हुई: ${e.localizedMessage ?: "अज्ञात त्रुटि"}"
+    } finally {
+        connection?.disconnect()
+    }
+}
+
