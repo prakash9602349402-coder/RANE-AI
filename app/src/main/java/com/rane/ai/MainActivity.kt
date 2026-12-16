@@ -564,3 +564,145 @@ fun MainScreen(
         }
     }
 }
+@Composable
+fun ChatBubble(message: ChatMessage) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = if (message.isUser) {
+            Arrangement.End
+        } else {
+            Arrangement.Start
+        }
+    ) {
+        Column(
+            modifier = Modifier
+                .widthIn(max = 300.dp)
+                .clip(RoundedCornerShape(18.dp))
+                .background(
+                    if (message.isUser) RanePurple else RaneCard
+                )
+                .padding(13.dp)
+        ) {
+            Text(
+                text = message.text,
+                color = Color.White,
+                fontSize = 15.sp,
+                lineHeight = 22.sp
+            )
+        }
+    }
+}
+
+@Composable
+fun AvatarFigure(
+    name: String,
+    type: String
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Canvas(
+            modifier = Modifier.size(
+                width = 150.dp,
+                height = 175.dp
+            )
+        ) {
+            val centerX = size.width / 2f
+            val headWidth = size.width * 0.62f
+            val headHeight = size.height * 0.43f
+            val headTop = size.height * 0.06f
+
+            drawRoundRect(
+                color = Color(0xFF424C60),
+                topLeft = Offset(
+                    centerX - headWidth / 2,
+                    headTop
+                ),
+                size = Size(headWidth, headHeight),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(
+                    24.dp.toPx()
+                )
+            )
+
+            drawRoundRect(
+                color = Color(0xFF182435),
+                topLeft = Offset(
+                    centerX - headWidth * 0.40f,
+                    headTop + headHeight * 0.18f
+                ),
+                size = Size(
+                    headWidth * 0.80f,
+                    headHeight * 0.56f
+                ),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(
+                    12.dp.toPx()
+                )
+            )
+
+            val eyeY = headTop + headHeight * 0.43f
+            val eyeOffset = headWidth * 0.20f
+
+            drawCircle(
+                color = RaneCyan,
+                radius = 5.dp.toPx(),
+                center = Offset(centerX - eyeOffset, eyeY)
+            )
+
+            drawCircle(
+                color = RaneCyan,
+                radius = 5.dp.toPx(),
+                center = Offset(centerX + eyeOffset, eyeY)
+            )
+
+            drawLine(
+                color = RaneCyan,
+                start = Offset(
+                    centerX - 12.dp.toPx(),
+                    headTop + headHeight * 0.65f
+                ),
+                end = Offset(
+                    centerX + 12.dp.toPx(),
+                    headTop + headHeight * 0.65f
+                ),
+                strokeWidth = 2.dp.toPx(),
+                cap = StrokeCap.Round
+            )
+
+            drawRoundRect(
+                color = Color(0xFF59677D),
+                topLeft = Offset(
+                    centerX - size.width * 0.39f,
+                    size.height * 0.55f
+                ),
+                size = Size(
+                    size.width * 0.78f,
+                    size.height * 0.39f
+                ),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(
+                    25.dp.toPx()
+                )
+            )
+
+            drawCircle(
+                color = RanePurple,
+                radius = 9.dp.toPx(),
+                center = Offset(centerX, size.height * 0.68f)
+            )
+        }
+
+        Spacer(modifier = Modifier.height(5.dp))
+
+        Text(
+            text = name,
+            color = Color.White,
+            fontSize = 17.sp,
+            fontWeight = FontWeight.Bold
+        )
+
+        Text(
+            text = type,
+            color = RaneCyan,
+            fontSize = 12.sp
+        )
+    }
+}
