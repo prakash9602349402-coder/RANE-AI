@@ -710,3 +710,107 @@ fun AvatarFigure(
     }
 }
 
+@Composable
+fun HorizontalSoundWaves(
+    settings: WaveSettings,
+    active: Boolean
+) {
+    val infiniteTransition = rememberInfiniteTransition(
+        label = "RaneWaveAnimation"
+    )
+
+    val animationProgress by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = (2f * Math.PI).toFloat(),
+        animationSpec = infiniteRepeatable(
+            animation = tween(
+                durationMillis = (1800 / settings.speed.coerceIn(0.25f, 3f))
+                    .toInt()
+                    .coerceAtLeast(300),
+                easing = LinearEasing
+            ),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "WaveProgress"
+    )
+
+    val movement = if (settings.automatic) {
+        if (active) 1.5f else 0.55f
+    } else {
+        0f
+    }
+
+    Canvas(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(settings.height.dp + 40.dp)
+    ) {
+        val centerY = size.height / 2f
+        val amplitude = settings.height.coerceIn(10f, 120f) *
+            movement * density
+
+        val waveCount = settings.count.coerceIn(1, 12)
+
+        for (waveIndex in 0 until waveCount) {
+            val path = Path()
+            val phase = animationProgress +
+                waveIndex * 0.45f
+
+            val offsetFactor = waveIndex -
+                (waveCount - 1) / 2f
+
+            val verticalOffset = offsetFactor * 5.dp.toPx()
+
+            for (step in 0..120) {
+                val x = size.width * step / 120f
+
+                val normalizedX =
+                    (step / 120f) * 2f * Math.PI
+
+                val envelope = kotlin.math.sin(
+                    normalizedX / 2.0
+                ).toFloat().let {
+                    kotlin.math.abs(it)
+                }
+
+                val waveY = kotlin.math.sin(
+                    normalizedX * 2.0 + phase
+                ).toFloat()
+
+                val y = centerY +
+                    verticalOffset +
+                    waveY * envelope * amplitude
+
+                if (step == 0) {
+                    path.moveTo(x, y)
+                } else {
+                    path.lineTo(x, y)
+                }
+            }
+
+            if (settings.glow && movement > 0f) {
+                drawPath(
+                    path = path,
+                    color = settings.color.copy(alpha = 0.16f),
+                    style = Stroke(
+                        width = settings.thickness.dp.toPx() * 4f,
+                        cap = StrokeCap.Round
+                    )
+                )
+            }
+
+            drawPath(
+                path = path,
+                color = settings.color.copy(
+                    alpha = if (active) 0.95f else 0.55f
+                ),
+                style = Stroke(
+                    width = settings.thickness.coerceIn(1f, 8f)
+                        .dp.toPx(),
+                    cap = StrokeCap.Round
+                )
+            )
+        }
+    }
+}
+
