@@ -1038,3 +1038,154 @@ fun AvatarStudio(
     }
 }
 
+@Composable
+fun WaveStudio(
+    settings: WaveSettings,
+    onSettingsChange: (WaveSettings) -> Unit,
+    onBack: () -> Unit
+) {
+    val waveColors = listOf(
+        Color(0xFF35D6E8),
+        Color(0xFF6745AC),
+        Color(0xFF00E676),
+        Color(0xFFFFC107),
+        Color(0xFFFF4081),
+        Color(0xFFFFFFFF),
+        Color(0xFFFF5722),
+        Color(0xFF448AFF)
+    )
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(RaneBackground)
+            .padding(18.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            TextButton(onClick = onBack) {
+                Text("← वापस", color = RaneCyan)
+            }
+
+            Spacer(modifier = Modifier.weight(1f))
+
+            Text(
+                "SOUND WAVES STUDIO",
+                color = Color.White,
+                fontWeight = FontWeight.Bold,
+                fontSize = 17.sp
+            )
+        }
+
+        Spacer(modifier = Modifier.height(18.dp))
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(160.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            HorizontalSoundWaves(
+                settings = settings,
+                active = true
+            )
+        }
+
+        Text(
+            "तरंगों का रंग",
+            color = Color.White,
+            fontWeight = FontWeight.Bold
+        )
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            waveColors.forEach { color ->
+                Box(
+                    modifier = Modifier
+                        .size(34.dp)
+                        .clip(CircleShape)
+                        .background(color)
+                        .clickable {
+                            onSettingsChange(
+                                settings.copy(color = color)
+                            )
+                        }
+                ) {
+                    if (settings.color == color) {
+                        Text(
+                            "✓",
+                            color = Color.Black,
+                            modifier = Modifier.align(Alignment.Center)
+                        )
+                    }
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(20.dp))
+
+        Text(
+            "तरंगों की गति: ${"%.1f".format(settings.speed)}",
+            color = Color.White
+        )
+
+        Slider(
+            value = settings.speed,
+            onValueChange = {
+                onSettingsChange(settings.copy(speed = it))
+            },
+            valueRange = 0.25f..3f
+        )
+
+        Text(
+            "तरंगों की ऊँचाई: ${settings.height.toInt()}",
+            color = Color.White
+        )
+
+        Slider(
+            value = settings.height,
+            onValueChange = {
+                onSettingsChange(settings.copy(height = it))
+            },
+            valueRange = 10f..120f
+        )
+
+        Text(
+            "तरंगों की संख्या: ${settings.count}",
+            color = Color.White
+        )
+
+        Slider(
+            value = settings.count.toFloat(),
+            onValueChange = {
+                onSettingsChange(
+                    settings.copy(count = it.toInt())
+                )
+            },
+            valueRange = 1f..12f,
+            steps = 10
+        )
+
+        Text(
+            "तरंगों की मोटाई: ${"%.1f".format(settings.thickness)}",
+            color = Color.White
+        )
+
+        Slider(
+            value = settings.thickness,
+            onValueChange = {
+                onSettingsChange(
+                    settings.copy(thickness = it)
+                )
+            },
+            valueRange = 1f..8f
+        )
+    }
+}
+
