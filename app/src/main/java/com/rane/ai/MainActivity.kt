@@ -814,3 +814,227 @@ fun HorizontalSoundWaves(
     }
 }
 
+@Composable
+fun AvatarStudio(
+    avatar: AvatarProfile,
+    onAvatarChange: (AvatarProfile) -> Unit,
+    onBack: () -> Unit
+) {
+    val avatarTypes = listOf(
+        "Human",
+        "Robot",
+        "Hybrid",
+        "Cartoon"
+    )
+
+    val genders = listOf("Male", "Female")
+
+    val ageGroups = listOf(
+        "Child",
+        "Young Adult",
+        "Elderly"
+    )
+
+    val personalities = listOf(
+        "Serious",
+        "Friendly",
+        "Calm",
+        "Funny",
+        "Professional"
+    )
+
+    val languages = listOf(
+        "Hindi",
+        "English",
+        "Marwari",
+        "Rajasthani",
+        "Sanskrit",
+        "Bengali",
+        "Tamil",
+        "Telugu",
+        "Marathi",
+        "Gujarati",
+        "Punjabi",
+        "Other Indian Languages"
+    )
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(RaneBackground)
+            .padding(18.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            TextButton(onClick = onBack) {
+                Text("← वापस", color = RaneCyan)
+            }
+
+            Spacer(modifier = Modifier.weight(1f))
+
+            Text(
+                "AVATAR STUDIO",
+                color = Color.White,
+                fontWeight = FontWeight.Bold,
+                fontSize = 19.sp
+            )
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(190.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            AvatarFigure(
+                name = avatar.name,
+                type = avatar.type
+            )
+        }
+
+        Text(
+            "Avatar का नाम",
+            color = Color.White,
+            fontWeight = FontWeight.Bold
+        )
+
+        Spacer(modifier = Modifier.height(6.dp))
+
+        OutlinedTextField(
+            value = avatar.name,
+            onValueChange = {
+                onAvatarChange(avatar.copy(name = it))
+            },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            label = { Text("नाम लिखें") }
+        )
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        Text("Avatar का प्रकार", color = RaneCyan)
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            avatarTypes.forEach { type ->
+                FilterChip(
+                    selected = avatar.type == type,
+                    onClick = {
+                        onAvatarChange(avatar.copy(type = type))
+                    },
+                    label = { Text(type) }
+                )
+            }
+        }
+
+        Text("लिंग", color = RaneCyan)
+
+        Row {
+            genders.forEach { gender ->
+                FilterChip(
+                    selected = avatar.gender == gender,
+                    onClick = {
+                        onAvatarChange(
+                            avatar.copy(gender = gender)
+                        )
+                    },
+                    label = { Text(gender) }
+                )
+            }
+        }
+
+        Text("आयु-वर्ग", color = RaneCyan)
+
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            ageGroups.forEach { age ->
+                FilterChip(
+                    selected = avatar.ageGroup == age,
+                    onClick = {
+                        onAvatarChange(
+                            avatar.copy(ageGroup = age)
+                        )
+                    },
+                    label = { Text(age) }
+                )
+            }
+        }
+
+        Text("व्यक्तित्व", color = RaneCyan)
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            personalities.take(3).forEach { personality ->
+                FilterChip(
+                    selected = avatar.personality == personality,
+                    onClick = {
+                        onAvatarChange(
+                            avatar.copy(personality = personality)
+                        )
+                    },
+                    label = { Text(personality) }
+                )
+            }
+        }
+
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            personalities.drop(3).forEach { personality ->
+                FilterChip(
+                    selected = avatar.personality == personality,
+                    onClick = {
+                        onAvatarChange(
+                            avatar.copy(personality = personality)
+                        )
+                    },
+                    label = { Text(personality) }
+                )
+            }
+        }
+
+        Text("आवाज़ की भाषा", color = RaneCyan)
+
+        var languageExpanded by remember {
+            mutableStateOf(false)
+        }
+
+        Box {
+            OutlinedButton(
+                onClick = { languageExpanded = true },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(avatar.language)
+            }
+
+            DropdownMenu(
+                expanded = languageExpanded,
+                onDismissRequest = {
+                    languageExpanded = false
+                }
+            ) {
+                languages.forEach { language ->
+                    DropdownMenuItem(
+                        text = { Text(language) },
+                        onClick = {
+                            onAvatarChange(
+                                avatar.copy(language = language)
+                            )
+                            languageExpanded = false
+                        }
+                    )
+                }
+            }
+        }
+    }
+}
+
