@@ -1189,3 +1189,97 @@ fun WaveStudio(
     }
 }
 
+        Spacer(modifier = Modifier.height(12.dp))
+
+        HorizontalDivider(
+            color = Color.DarkGray
+        )
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column {
+                Text(
+                    "Glow Effect",
+                    color = Color.White,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    "तरंगों के चारों ओर चमक",
+                    color = Color.Gray,
+                    fontSize = 12.sp
+                )
+            }
+
+            Switch(
+                checked = settings.glow,
+                onCheckedChange = {
+                    onSettingsChange(
+                        settings.copy(glow = it)
+                    )
+                }
+            )
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column {
+                Text(
+                    "Automatic Animation",
+                    color = Color.White,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    "तरंगों की गति अपने आप चलाएँ",
+                    color = Color.Gray,
+                    fontSize = 12.sp
+                )
+            }
+
+            Switch(
+                checked = settings.automatic,
+                onCheckedChange = {
+                    onSettingsChange(
+                        settings.copy(automatic = it)
+                    )
+                }
+            )
+        }
+
+        Spacer(modifier = Modifier.height(20.dp))
+
+        OutlinedButton(
+            onClick = {
+                onSettingsChange(WaveSettings())
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(
+                "मूल सेटिंग्स वापस करें",
+                color = RaneCyan
+            )
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Text(
+            text = if (settings.automatic) {
+                "Automatic Mode चालू है। तरंगें एनिमेट होंगी।"
+            } else {
+                "Automatic Mode बंद है। तरंगें स्थिर रहेंगी।"
+            },
+            color = Color.LightGray,
+            fontSize = 12.sp
+        )
+    }
+}
+
