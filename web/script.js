@@ -1,4 +1,3 @@
-
 "use strict";
 
 // R@NE AI - D1 Persistent Chat System
@@ -211,3 +210,261 @@ const RANE_AI = {
             });
     },
     
+
+    async loadConversations() {
+        const data = await this.apiRequest(
+            "/conversations?user_id=" +
+            encodeURIComponent(this.userId)
+        );
+
+        this.conversations = Array.isArray(data.conversations)
+            ? data.conversations
+            : [];
+
+        this.renderConversationList();
+    },
+
+    renderConversationList() {
+        const list = document.getElementById("conversationList");
+        if (!list) return;
+
+        list.replaceChildren();
+
+        if (this.conversations.length === 0) {
+            const empty = document.createElement("p");
+            empty.textContent = "अभी कोई पुरानी बातचीत नहीं है।";
+            list.appendChild(empty);
+            return;
+        }
+
+        this.conversations.forEach(chat => {
+            const button = document.createElement("button");
+
+            button.type = "button";
+            button.textContent = chat.title || "New Chat";
+            button.style.cssText = `
+                display:block;
+                width:100%;
+                padding:10px;
+                margin-top:7px;
+                text-align:left;
+                border:1px solid #24445c;
+                border-radius:8px;
+                background:${
+                    chat.conversation_id === this.conversationId
+                        ? "#16445a"
+                        : "#101a2b"
+                };
+                color:white;
+                cursor:pointer;
+            `;
+
+            button.addEventListener("click", () => {
+                this.openConversation(chat.conversation_id);
+            });
+
+            list.appendChild(button);
+        });
+    },
+
+    async newChat() {
+        if (!this.userId) {
+            this.updateStatus("पहले User ID तैयार होने दें।");
+            return;
+        }
+
+        try {
+            const data = await this.apiRequest("/conversations", {
+                method: "POST",
+                body: JSON.stringify({
+                    user_id: this.userId,
+                    title: "New Chat"
+                })
+            });
+
+            if (!data.conversation_id) {
+                throw new Error("नई चैट ID प्राप्त नहीं हुई।");
+            }
+
+            this.conversationId = data.conversation_id;
+            this.conversation = [];
+
+            this.clearMessages();
+            this.renderConversationList();
+
+            await this.loadConversations();
+
+            this.updateStatus("नई बातचीत शुरू हो गई है।");
+        } catch (error) {
+            this.updateStatus(
+                "नई चैट नहीं बन सकी: " + error.message
+            );
+        }
+    },
+
+    clearMessages() {
+        const box = document.getElementById("chatMessages");
+        if (!box) return;
+
+        box.replaceChildren();
+
+        const welcome = document.createElement("p");
+        welcome.textContent =
+            "नमस्कार! मैं R@NE AI हूँ। आपकी क्या सहायता कर सकता हूँ?";
+
+        box.appendChild(welcome);
+    },
+
+    async openConversation(conversationId) {
+        if (!this.userId || !conversationId) return;
+
+        try {
+            this.updateStatus("पुरानी बातचीत खोली जा रही है...");
+
+            const query =
+                "?user_id=" + encodeURIComponent(this.userId) +
+                "&conversation_id=" + encodeURIComponent(conversationId);
+
+            const data = await this.apiRequest(
+                "/messages" + query
+            );
+
+            this.conversationId = conversationId;
+
+            this.conversation = Array.isArray(data.messages)
+                ? data.messages.map(message => ({
+                    role: message.role,
+                    content: message.content
+                }))
+                : [];
+
+            const box = document.getElementById("chatMessages");
+
+            if (box) {
+                box.replaceChildren();
+
+                this.conversation.forEach(message => {
+                    if (message.role === "user") {
+                        this.addMessage("आप", message.content);
+                    } else if (message.role === "assistant") {
+                        this.addMessage("R@NE AI", message.content);
+                    }
+                });
+
+                if (this.conversation.length === 0) {
+                    this.clearMessages();
+                }
+            }
+
+            this.renderConversationList();
+            this.updateStatus("पुरानी बातचीत खुल गई है।");
+
+        } catch (error) {
+            this.updateStatus(
+                "बातचीत खोलने में समस्या: " + error.message
+            );
+        }
+    },
+
+    renderMarkdown(container, markdown) {
+        container.replaceChildren();
+
+        const lines = String(markdown).split("\n");
+        let list = null;
+        let listType = null;
+
+        const closeList = () => {
+            list = null;
+            listType = null;
+        };
+
+        const renderInline = (element, text) => {
+            const pattern =
+                /(\*\*[^*]+\*\*|__[^_]+__|`[^`]+`|\*[^*\n]+\*|_[^_\n]+_)/g;
+
+            let lastIndex = 0;
+            let match;
+
+            while ((match = pattern.exec(text)) !== null) {
+                if (match.index > lastIndex) {
+                    element.appendChild(
+                        document.createTextNode(
+                            text.slice(lastIndex, match.index)
+                        )
+                    );
+                }
+
+                const token = match[0];
+                let node;
+
+                if (
+                    token.startsWith("**") ||
+                    token.startsWith("__")
+                ) {
+                    node = document.createElement("strong");
+                    node.textContent = token.slice(2, -2);
+                } else if (token.startsWith("`")) {
+                    node = document.createElement("code");
+                    node.textContent = token.slice(1, -1);
+                } else {
+                    node = document.createElement("em");
+                    node.textContent = token.slice(1, -1);
+                }
+
+                element.appendChild(node);
+                lastIndex = pattern.lastIndex;
+            }
+
+            if (lastIndex < text.length) {
+                element.appendChild(
+                    document.createTextNode(text.slice(lastIndex))
+                );
+            }
+        };
+
+        for (const line of lines) {
+            const heading = line.match(/^(#{1,3})\s+(.+)$/);
+
+            if (heading) {
+                closeList();
+
+                const element = document.createElement(
+                    "h" + heading[1].length
+                );
+
+                element.style.color = "#00eaff";
+                renderInline(element, heading[2]);
+                container.appendChild(element);
+                continue;
+            }
+
+            const unordered = line.match(/^\s*[-*+]\s+(.+)$/);
+            const ordered = line.match(/^\s*\d+\.\s+(.+)$/);
+
+            if (unordered || ordered) {
+                const type = unordered ? "ul" : "ol";
+
+                if (listType !== type) {
+                    closeList();
+                    list = document.createElement(type);
+                    list.style.paddingLeft = "25px";
+                    container.appendChild(list);
+                    listType = type;
+                }
+
+                const item = document.createElement("li");
+                renderInline(item, (unordered || ordered)[1]);
+                list.appendChild(item);
+                continue;
+            }
+
+            closeList();
+
+            if (!line.trim()) continue;
+
+            const paragraph = document.createElement("p");
+            paragraph.style.margin = "6px 0";
+            renderInline(paragraph, line);
+            container.appendChild(paragraph);
+        }
+    },
