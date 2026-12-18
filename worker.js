@@ -368,4 +368,148 @@ export default {
           lastUserMessage.content.slice(0, 60),
           conversationId
         ).run();
-          
+            // AI के लिए मुख्य निर्देश
+        const systemPrompt = {
+          role: "system",
+          content:
+            "आप R@NE AI हैं, जिन्हें प्रकाश राणे ने बनाया है। " +
+            "हमेशा सरल, स्पष्ट और सम्मानजनक हिंदी में उत्तर दें। " +
+            "उपयोगकर्ता जिस भाषा में बात करे, उसी भाषा में उत्तर दें। " +
+            "तथ्यात्मक, उपयोगी और ईमानदार रहें। " +
+            "यदि जानकारी निश्चित नहीं है, तो स्पष्ट बताएं।"
+        };
+
+        const aiMessages = [
+          systemPrompt,
+          ...clientMessages
+        ];
+
+        let aiAnswer = "";
+        let lastError = "AI से जवाब प्राप्त नहीं हुआ।";
+        let lastStatus = 502;
+
+        // OpenRouter से जवाब प्राप्त करना
+        for (let attempt = 1; attempt <= 3; attempt++) {
+          const controller = new AbortController();
+          const timeout = setTimeout(
+            () => controller.abort(),
+            30000
+          );
+
+          try {
+            const response = await fetch(
+              "https://openrouter.ai/api/v1/chat/completions",
+              {
+                method: "POST",
+                headers: {
+                  "Authorization":
+                    `Bearer ${env.OPENROUTER_API_KEY}`,
+                  "Content-Type": "application/json",
+                  "HTTP-Referer":
+                    "https://rane-ai.prakash9602349402.workers.dev",
+                  "X-Title": "R@NE AI"
+                },
+                body: JSON.stringify({
+                  model: "openrouter/free",
+                  messages: aiMessages,
+                  temperature: 0.7
+                }),
+                signal: controller.signal
+              }
+            );
+
+            const data = await response.json();
+
+            if (!response.ok) {
+              lastStatus = response.status;
+              lastError =
+                data?.error?.message ||
+                `OpenRouter त्रुटि: ${response.status}`;
+
+              if (
+                response.status < 500 &&
+                response.status !== 429
+              ) {
+                break;
+              }
+
+              continue;
+            }
+
+            aiAnswer =
+              data?.choices?.[0]?.message?.content;
+
+            if (
+              typeof aiAnswer === "string" &&
+              aiAnswer.trim()
+            ) {
+              break;
+            }
+
+            lastError = "AI से खाली जवाब मिला।";
+
+          } catch (error) {
+            lastError =
+              error.name === "AbortError"
+                ? "AI जवाब देने में अधिक समय ले रहा है।"
+                : error.message || "AI कनेक्शन में समस्या है।";
+
+          } finally {
+            clearTimeout(timeout);
+          }
+        }
+
+        if (!aiAnswer || !aiAnswer.trim()) {
+          return json({
+            success: false,
+            error: lastError,
+            user_id: userId,
+            conversation_id: conversationId
+          }, lastStatus >= 400 ? lastStatus : 502);
+        }
+
+        // AI का जवाब D1 Database में सेव करना
+        await env.DB.prepare(
+          `INSERT INTO messages
+           (message_id, conversation_id, role, content)
+           VALUES (?, ?, ?, ?)`
+        ).bind(
+          makeId(),
+          conversationId,
+          "assistant",
+          aiAnswer.trim()
+        ).run();
+
+        // बातचीत का समय अपडेट करना
+        await env.DB.prepare(
+          `UPDATE conversations
+           SET updated_at = CURRENT_TIMESTAMP
+           WHERE conversation_id = ?`
+        ).bind(conversationId).run();
+
+        return json({
+          success: true,
+          user_id: userId,
+          conversation_id: conversationId,
+          reply: aiAnswer.trim()
+        });
+      }
+
+      // अन्य अनुरोधों के लिए Web Assets
+      if (env.ASSETS) {
+        return env.ASSETS.fetch(request);
+      }
+
+      return json({
+        success: false,
+        error: "यह API मार्ग उपलब्ध नहीं है।"
+      }, 404);
+
+    } catch (error) {
+      return json({
+        success: false,
+        error: error.message || "Server में समस्या आई।"
+      }, 500);
+    }
+  }
+};      
