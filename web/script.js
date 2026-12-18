@@ -468,3 +468,164 @@ const RANE_AI = {
             container.appendChild(paragraph);
         }
     },
+    async sendMessage() {
+        const input = document.getElementById("chatInput");
+        const button = document.getElementById("sendButton");
+
+        if (!input || !button || this.isLoading) return;
+
+        const message = input.value.trim();
+
+        if (!message) return;
+
+        if (!this.userId || !this.conversationId) {
+            this.updateStatus("पहले नई चैट तैयार होने दें।");
+            return;
+        }
+
+        this.isLoading = true;
+        this.addMessage("आप", message);
+
+        this.conversation.push({
+            role: "user",
+            content: message
+        });
+
+        input.value = "";
+        button.disabled = true;
+        button.textContent = "AI जवाब दे रहा है...";
+
+        try {
+            const response = await this.apiRequest("/chat", {
+                method: "POST",
+                body: JSON.stringify({
+                    user_id: this.userId,
+                    conversation_id: this.conversationId,
+                    messages: [
+                        {
+                            role: "system",
+                            content:
+                                "आप R@NE AI हैं। आपके निर्माता प्रकाश राणे हैं। " +
+                                "हमेशा विनम्र, स्पष्ट और उपयोगी उत्तर दें। " +
+                                "उपयोगकर्ता से सम्मानपूर्वक हिंदी में बात करें।"
+                        },
+                        ...this.conversation.slice(-18)
+                    ]
+                })
+            });
+
+            if (
+                typeof response.reply !== "string" ||
+                !response.reply.trim()
+            ) {
+                throw new Error("AI से खाली जवाब मिला।");
+            }
+
+            this.conversation.push({
+                role: "assistant",
+                content: response.reply
+            });
+
+            this.conversation = this.conversation.slice(-18);
+
+            this.addMessage("R@NE AI", response.reply);
+            this.speak(response.reply);
+
+            await this.loadConversations();
+
+            this.updateStatus("जवाब मिल गया। बातचीत सेव हो गई।");
+
+        } catch (error) {
+            this.addMessage(
+                "सिस्टम",
+                "अभी जवाब नहीं मिल पाया: " + error.message
+            );
+
+            this.updateStatus("संदेश भेजने में समस्या हुई।");
+
+        } finally {
+            this.isLoading = false;
+            button.disabled = false;
+            button.textContent = "संदेश भेजें";
+        }
+    },
+
+    addMessage(sender, message) {
+        const box = document.getElementById("chatMessages");
+        if (!box) return;
+
+        const item = document.createElement("div");
+
+        item.style.cssText = `
+            margin-bottom:14px;
+            line-height:1.6;
+            overflow-wrap:anywhere;
+        `;
+
+        const title = document.createElement("strong");
+
+        title.style.color =
+            sender === "आप" ? "#00eaff" : "#7dffb3";
+
+        title.textContent = sender + ":";
+
+        const content = document.createElement("div");
+        content.style.marginTop = "4px";
+
+        if (sender === "R@NE AI") {
+            this.renderMarkdown(content, message);
+        } else {
+            content.textContent = message;
+        }
+
+        item.appendChild(title);
+        item.appendChild(content);
+        box.appendChild(item);
+
+        box.scrollTop = box.scrollHeight;
+    },
+
+    speak(message) {
+        if (!("speechSynthesis" in window)) return;
+
+        window.speechSynthesis.cancel();
+
+        const cleanMessage = String(message)
+            .replace(/```[\s\S]*?```/g, "कोड")
+            .replace(/[*_`#]/g, "")
+            .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1");
+
+        const speech = new SpeechSynthesisUtterance(cleanMessage);
+
+        speech.lang = "hi-IN";
+        speech.rate = 1;
+        speech.pitch = 1;
+
+        window.speechSynthesis.speak(speech);
+    },
+
+    start() {
+        this.status = "active";
+        this.updateStatus("नमस्कार! R@NE AI सक्रिय है।");
+
+        const button = document.getElementById("startButton");
+
+        if (button) {
+            button.textContent = "सक्रिय";
+            button.disabled = true;
+        }
+
+        this.createChat();
+    }
+};
+
+function startAI() {
+    RANE_AI.start();
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+    RANE_AI.initialize();
+});
+
+window.RANE_AI = RANE_AI;
+window.startAI = startAI;
