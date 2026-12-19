@@ -742,3 +742,113 @@ private suspend fun loadRaneMessages(
 
     result
 }
+private suspend fun sendRaneMessage(
+    userId: String,
+    conversationId: String,
+    messages: List<ChatMessage>
+): String = withContext(Dispatchers.IO) {
+
+    val messageArray = JSONArray()
+
+    messages.takeLast(18).forEach { message ->
+        messageArray.put(
+            JSONObject().apply {
+                put(
+                    "role",
+                    if (message.isUser) "user" else "assistant"
+                )
+                put("content", message.text)
+            }
+        )
+    }
+
+    val body = JSONObject().apply {
+        put("user_id", userId)
+        put("conversation_id", conversationId)
+        put("messages", messageArray)
+    }
+
+    val response = raneApiRequest(
+        method = "POST",
+        path = "/chat",
+        body = body
+    )
+
+    val answer = response.optString("reply").trim()
+
+    if (answer.isBlank()) {
+        throw Exception("AI से खाली जवाब मिला")
+    }
+
+    answer
+}
+
+private suspend fun raneApiRequest(
+    method: String,
+    path: String,
+    body: JSONObject? = null
+): JSONObject = withContext(Dispatchers.IO) {
+
+    val connection = (
+        URL("$RANE_API_BASE$path").openConnection()
+        as HttpURLConnection
+    )
+
+    try {
+        connection.requestMethod = method
+        connection.connectTimeout = 15000
+        connection.readTimeout = 45000
+        connection.setRequestProperty(
+            "Accept",
+            "application/json"
+        )
+        connection.setRequestProperty(
+            "Content-Type",
+            "application/json; charset=UTF-8"
+        )
+
+        if (body != null) {
+            connection.doOutput = true
+
+            connection.outputStream.use { output ->
+                output.write(
+                    body.toString().toByteArray(Charsets.UTF_8)
+                )
+            }
+        }
+
+        val statusCode = connection.responseCode
+
+        val responseText = (
+            if (statusCode in 200..299) {
+                connection.inputStream
+            } else {
+                connection.errorStream
+            }
+        )?.bufferedReader(Charsets.UTF_8)?.use {
+            it.readText()
+        } ?: ""
+
+        if (statusCode !in 200..299) {
+            throw Exception(
+                "Server error: $statusCode $responseText"
+            )
+        }
+
+        val json = JSONObject(responseText)
+
+        if (!json.optBoolean("success", false)) {
+            throw Exception(
+                json.optString(
+                    "error",
+                    "Server request failed"
+                )
+            )
+        }
+
+        json
+
+    } finally {
+        connection.disconnect()
+    }
+}
