@@ -852,3 +852,92 @@ private suspend fun raneApiRequest(
         connection.disconnect()
     }
 }
+private fun cleanSpeechText(text: String): String {
+    return text
+        .replace(Regex("```[\\s\\S]*?```"), " ")
+        .replace(Regex("`([^`]*)`"), "$1")
+        .replace(Regex("!\\[[^]]*\\]\\([^)]*\\)"), " ")
+        .replace(Regex("\\[([^]]+)]\\([^)]*\\)"), "$1")
+        .replace(Regex("(?m)^\\s{0,3}#{1,6}\\s*"), "")
+        .replace(Regex("[*_~>#|]"), " ")
+        .replace(
+            Regex("[\\p{So}\\p{Sk}\\uFE0F\\u200D]"),
+            " "
+        )
+        .replace(Regex("\\s+"), " ")
+        .trim()
+}
+
+private fun engineLanguageSetup(
+    engine: TextToSpeech?,
+    avatar: AvatarProfile
+) {
+    engine ?: return
+
+    val locale = when (avatar.language) {
+        "English" -> Locale("en", "IN")
+        "Marwari" -> Locale("hi", "IN")
+        else -> Locale("hi", "IN")
+    }
+
+    val result = engine.setLanguage(locale)
+
+    if (
+        result == TextToSpeech.LANG_MISSING_DATA ||
+        result == TextToSpeech.LANG_NOT_SUPPORTED
+    ) {
+        engine.setLanguage(Locale.getDefault())
+    }
+
+    engine.setSpeechRate(avatar.voiceSpeed)
+    engine.setPitch(avatar.voicePitch)
+}
+
+private fun startVoiceRecognition(
+    recognizer: SpeechRecognizer?,
+    context: Context,
+    language: String
+) {
+    recognizer ?: return
+
+    val locale = when (language) {
+        "English" -> "en-IN"
+        "Marwari" -> "hi-IN"
+        else -> "hi-IN"
+    }
+
+    val intent = Intent(
+        RecognizerIntent.ACTION_RECOGNIZE_SPEECH
+    ).apply {
+        putExtra(
+            RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+            RecognizerIntent.LANGUAGE_MODEL_FREE_FORM
+        )
+        putExtra(
+            RecognizerIntent.EXTRA_LANGUAGE,
+            locale
+        )
+        putExtra(
+            RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE,
+            locale
+        )
+        putExtra(
+            RecognizerIntent.EXTRA_MAX_RESULTS,
+            3
+        )
+        putExtra(
+            RecognizerIntent.EXTRA_PARTIAL_RESULTS,
+            true
+        )
+    }
+
+    try {
+        recognizer.startListening(intent)
+    } catch (error: Exception) {
+        android.util.Log.e(
+            "RANE_AI",
+            "Voice recognition start failed",
+            error
+        )
+    }
+}
