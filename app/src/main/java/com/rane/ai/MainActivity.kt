@@ -632,3 +632,113 @@ fun RaneAIApp() {
         )
     }
 }
+private suspend fun initializeRaneUser(
+    savedId: String?
+): String = withContext(Dispatchers.IO) {
+
+    val body = JSONObject().apply {
+        if (!savedId.isNullOrBlank()) {
+            put("user_id", savedId)
+        }
+        put("display_name", "R@NE AI User")
+    }
+
+    val response = raneApiRequest(
+        method = "POST",
+        path = "/users",
+        body = body
+    )
+
+    response.getString("user_id")
+}
+
+private suspend fun createRaneConversation(
+    userId: String,
+    title: String
+): String = withContext(Dispatchers.IO) {
+
+    val body = JSONObject().apply {
+        put("user_id", userId)
+        put("title", title)
+    }
+
+    val response = raneApiRequest(
+        method = "POST",
+        path = "/conversations",
+        body = body
+    )
+
+    response.getString("conversation_id")
+}
+
+private suspend fun loadRaneConversations(
+    userId: String
+): List<ConversationItem> = withContext(Dispatchers.IO) {
+
+    val encodedId = URLEncoder.encode(
+        userId,
+        "UTF-8"
+    )
+
+    val response = raneApiRequest(
+        method = "GET",
+        path = "/conversations?user_id=$encodedId"
+    )
+
+    val array = response.getJSONArray("conversations")
+    val result = mutableListOf<ConversationItem>()
+
+    for (index in 0 until array.length()) {
+        val item = array.getJSONObject(index)
+
+        result.add(
+            ConversationItem(
+                conversationId = item.getString("conversation_id"),
+                title = item.optString("title", "New Chat"),
+                updatedAt = item.optString("updated_at", "")
+            )
+        )
+    }
+
+    result
+}
+
+private suspend fun loadRaneMessages(
+    userId: String,
+    conversationId: String
+): List<ChatMessage> = withContext(Dispatchers.IO) {
+
+    val encodedUser = URLEncoder.encode(
+        userId,
+        "UTF-8"
+    )
+
+    val encodedConversation = URLEncoder.encode(
+        conversationId,
+        "UTF-8"
+    )
+
+    val response = raneApiRequest(
+        method = "GET",
+        path = "/messages?user_id=$encodedUser&conversation_id=$encodedConversation"
+    )
+
+    val array = response.getJSONArray("messages")
+    val result = mutableListOf<ChatMessage>()
+
+    for (index in 0 until array.length()) {
+        val item = array.getJSONObject(index)
+        val role = item.optString("role")
+
+        if (role == "user" || role == "assistant") {
+            result.add(
+                ChatMessage(
+                    text = item.optString("content"),
+                    isUser = role == "user"
+                )
+            )
+        }
+    }
+
+    result
+}
