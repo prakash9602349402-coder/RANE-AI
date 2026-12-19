@@ -941,3 +941,257 @@ private fun startVoiceRecognition(
         )
     }
 }
+@Composable
+fun MainScreen(
+    messages: SnapshotStateList<ChatMessage>,
+    messageInput: String,
+    onMessageChange: (String) -> Unit,
+    isListening: Boolean,
+    isSpeaking: Boolean,
+    isLoading: Boolean,
+    voiceStatus: String,
+    avatar: AvatarProfile,
+    waveSettings: WaveSettings,
+    conversations: SnapshotStateList<ConversationItem>,
+    attachmentStatus: String,
+    onSend: () -> Unit,
+    onVoice: () -> Unit,
+    onAvatar: () -> Unit,
+    onWaves: () -> Unit,
+    onHistory: () -> Unit,
+    onNewChat: () -> Unit,
+    onStopSpeaking: () -> Unit,
+    onPhoto: () -> Unit,
+    onVideo: () -> Unit,
+    onFile: () -> Unit
+) {
+    val listState =
+        androidx.compose.foundation.lazy.rememberLazyListState()
+
+    var attachmentMenu by remember {
+        mutableStateOf(false)
+    }
+
+    LaunchedEffect(messages.size) {
+        if (messages.isNotEmpty()) {
+            listState.animateScrollToItem(
+                messages.lastIndex
+            )
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(RaneBackground)
+            .padding(12.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(
+                modifier = Modifier.weight(1f)
+            ) {
+                Text(
+                    "R@NE AI",
+                    color = Color.White,
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.Bold
+                )
+
+                Text(
+                    voiceStatus,
+                    color = RaneCyan,
+                    fontSize = 12.sp
+                )
+            }
+
+            TextButton(onClick = onNewChat) {
+                Text("＋ नया चैट", color = RaneCyan)
+            }
+
+            TextButton(onClick = onHistory) {
+                Text("इतिहास", color = Color.White)
+            }
+
+            IconButton(onClick = onAvatar) {
+                Icon(
+                    Icons.Default.MoreVert,
+                    contentDescription = "Avatar Studio",
+                    tint = Color.White
+                )
+            }
+        }
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(220.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            HorizontalSoundWaves(
+                settings = waveSettings,
+                active = isListening || isSpeaking || isLoading
+            )
+
+            AvatarFigure(
+                name = avatar.name,
+                type = avatar.type
+            )
+        }
+
+        TextButton(
+            onClick = onWaves,
+            modifier = Modifier.align(Alignment.End)
+        ) {
+            Text("〰 Wave Settings", color = RaneCyan)
+        }
+
+        LazyColumn(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(),
+            state = listState,
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+            contentPadding = PaddingValues(vertical = 12.dp)
+        ) {
+            items(
+                items = messages,
+                key = { it.id }
+            ) { message ->
+                ChatBubble(message = message)
+            }
+
+            if (isLoading) {
+                item {
+                    Text(
+                        "PICASSU जवाब तैयार कर रहा है...",
+                        color = RaneCyan,
+                        fontSize = 13.sp
+                    )
+                }
+            }
+        }
+
+        if (attachmentStatus.isNotBlank()) {
+            Text(
+                attachmentStatus,
+                color = RaneCyan,
+                fontSize = 12.sp
+            )
+        }
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(28.dp))
+                .background(RaneCard)
+                .padding(horizontal = 8.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box {
+                IconButton(
+                    onClick = {
+                        attachmentMenu = true
+                    }
+                ) {
+                    Icon(
+                        Icons.Default.Add,
+                        contentDescription = "Attachment",
+                        tint = RaneCyan
+                    )
+                }
+
+                DropdownMenu(
+                    expanded = attachmentMenu,
+                    onDismissRequest = {
+                        attachmentMenu = false
+                    }
+                ) {
+                    DropdownMenuItem(
+                        text = { Text("📷 फोटो / गैलरी") },
+                        onClick = {
+                            attachmentMenu = false
+                            onPhoto()
+                        }
+                    )
+
+                    DropdownMenuItem(
+                        text = { Text("🎬 वीडियो") },
+                        onClick = {
+                            attachmentMenu = false
+                            onVideo()
+                        }
+                    )
+
+                    DropdownMenuItem(
+                        text = { Text("📎 फ़ाइल") },
+                        onClick = {
+                            attachmentMenu = false
+                            onFile()
+                        }
+                    )
+                }
+            }
+
+            BasicTextField(
+                value = messageInput,
+                onValueChange = onMessageChange,
+                modifier = Modifier.weight(1f),
+                textStyle = TextStyle(
+                    color = Color.White,
+                    fontSize = 15.sp
+                ),
+                cursorBrush = androidx.compose.ui.graphics.SolidColor(
+                    RaneCyan
+                ),
+                decorationBox = { innerTextField ->
+                    Box {
+                        if (messageInput.isEmpty()) {
+                            Text(
+                                "अपना संदेश लिखें...",
+                                color = Color.Gray
+                            )
+                        }
+                        innerTextField()
+                    }
+                }
+            )
+
+            IconButton(
+                onClick = onVoice
+            ) {
+                Icon(
+                    Icons.Default.Mic,
+                    contentDescription = "Voice",
+                    tint = if (isListening) {
+                        RaneCyan
+                    } else {
+                        Color.White
+                    }
+                )
+            }
+
+            IconButton(
+                onClick = onSend,
+                enabled = !isLoading && messageInput.isNotBlank()
+            ) {
+                Icon(
+                    Icons.Default.Send,
+                    contentDescription = "Send",
+                    tint = RaneCyan
+                )
+            }
+        }
+
+        if (isSpeaking) {
+            TextButton(
+                onClick = onStopSpeaking,
+                modifier = Modifier.align(Alignment.End)
+            ) {
+                Text("आवाज़ रोकें", color = RaneCyan)
+            }
+        }
+    }
+}
