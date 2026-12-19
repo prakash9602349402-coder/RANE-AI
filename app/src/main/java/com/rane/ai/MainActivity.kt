@@ -1552,3 +1552,152 @@ fun AvatarStudio(
         )
     }
 }
+@Composable
+fun WaveStudio(
+    settings: WaveSettings,
+    onSettingsChange: (WaveSettings) -> Unit,
+    onBack: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(RaneBackground)
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            TextButton(onClick = onBack) {
+                Text("← वापस", color = RaneCyan)
+            }
+            Spacer(modifier = Modifier.weight(1f))
+            Text(
+                "WAVE STUDIO",
+                color = RaneCyan,
+                fontWeight = FontWeight.Bold
+            )
+        }
+
+        Text(
+            "Sound Wave Preview",
+            color = Color.White,
+            fontWeight = FontWeight.Bold
+        )
+
+        HorizontalSoundWaves(
+            settings = settings,
+            activityLevel = 0.75f,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(150.dp)
+        )
+
+        Text("Wave का रंग", color = RaneCyan)
+
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            listOf(
+                RaneCyan,
+                Color(0xFF9B59F6),
+                Color(0xFF00E676),
+                Color(0xFFFF9800),
+                Color(0xFFFF4081),
+                Color.White
+            ).forEach { color ->
+                Box(
+                    modifier = Modifier
+                        .size(34.dp)
+                        .clip(CircleShape)
+                        .background(color)
+                        .clickable {
+                            onSettingsChange(settings.copy(color = color))
+                        }
+                )
+            }
+        }
+
+        Text(
+            "Animation की गति: ${"%.1f".format(settings.speed)}",
+            color = Color.White
+        )
+
+        Slider(
+            value = settings.speed,
+            onValueChange = {
+                onSettingsChange(settings.copy(speed = it))
+            },
+            valueRange = 0.2f..3f
+        )
+
+        Text(
+            "Wave की ऊँचाई: ${settings.height.toInt()}",
+            color = Color.White
+        )
+
+        Slider(
+            value = settings.height,
+            onValueChange = {
+                onSettingsChange(settings.copy(height = it))
+            },
+            valueRange = 20f..120f
+        )
+
+        Text(
+            "Wave की संख्या: ${settings.count}",
+            color = Color.White
+        )
+
+        Slider(
+            value = settings.count.toFloat(),
+            onValueChange = {
+                onSettingsChange(settings.copy(count = it.toInt()))
+            },
+            valueRange = 2f..10f,
+            steps = 7
+        )
+
+        Text(
+            "लाइन की मोटाई: ${"%.1f".format(settings.thickness)}",
+            color = Color.White
+        )
+
+        Slider(
+            value = settings.thickness,
+            onValueChange = {
+                onSettingsChange(settings.copy(thickness = it))
+            },
+            valueRange = 1f..6f
+        )
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("Glow Effect", color = Color.White)
+            Spacer(modifier = Modifier.weight(1f))
+            Switch(
+                checked = settings.glow,
+                onCheckedChange = {
+                    onSettingsChange(settings.copy(glow = it))
+                }
+            )
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("Automatic Animation", color = Color.White)
+            Spacer(modifier = Modifier.weight(1f))
+            Switch(
+                checked = settings.automatic,
+                onCheckedChange = {
+                    onSettingsChange(settings.copy(automatic = it))
+                }
+            )
+        }
+    }
+}
