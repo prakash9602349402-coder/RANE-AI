@@ -538,4 +538,111 @@ fun RaneAIApp() {
             voiceStatus = "सर्वर से कनेक्शन नहीं हो पाया"
         }
     }
-    
+    when (currentScreen) {
+        "main" -> MainScreen(
+            messages = messages,
+            messageInput = messageInput,
+            onMessageChange = {
+                messageInput = it
+            },
+            isListening = isListening,
+            isSpeaking = isSpeaking,
+            isLoading = isLoading,
+            voiceStatus = voiceStatus,
+            avatar = avatar,
+            waveSettings = waveSettings,
+            conversations = conversations,
+            attachmentStatus = attachmentStatus,
+            onSend = {
+                sendMessage(messageInput)
+            },
+            onVoice = {
+                if (isListening) {
+                    speechRecognizer?.stopListening()
+                    isListening = false
+                    voiceStatus = "तैयार हूँ"
+                } else {
+                    stopSpeaking()
+
+                    if (
+                        ContextCompat.checkSelfPermission(
+                            context,
+                            Manifest.permission.RECORD_AUDIO
+                        ) == PackageManager.PERMISSION_GRANTED
+                    ) {
+                        startVoiceRecognition(
+                            speechRecognizer,
+                            context,
+                            avatar.language
+                        )
+                        isListening = true
+                        voiceStatus = "सुन रहा हूँ..."
+                    } else {
+                        permissionLauncher.launch(
+                            Manifest.permission.RECORD_AUDIO
+                        )
+                    }
+                }
+            },
+            onAvatar = {
+                currentScreen = "avatar"
+            },
+            onWaves = {
+                currentScreen = "waves"
+            },
+            onHistory = {
+                currentScreen = "history"
+            },
+            onNewChat = {
+                createNewChat()
+            },
+            onStopSpeaking = {
+                stopSpeaking()
+            },
+            onPhoto = {
+                imagePicker.launch("image/*")
+            },
+            onVideo = {
+                videoPicker.launch("video/*")
+            },
+            onFile = {
+                filePicker.launch(
+                    arrayOf("*/*")
+                )
+            }
+        )
+
+        "avatar" -> AvatarStudio(
+            avatar = avatar,
+            onAvatarChange = {
+                avatar = it
+                ttsEngine?.let { engine ->
+                    engineLanguageSetup(engine, avatar)
+                }
+            },
+            onBack = {
+                currentScreen = "main"
+            }
+        )
+
+        "waves" -> WaveStudio(
+            settings = waveSettings,
+            onSettingsChange = {
+                waveSettings = it
+            },
+            onBack = {
+                currentScreen = "main"
+            }
+        )
+
+        "history" -> HistoryStudio(
+            conversations = conversations,
+            onOpenConversation = {
+                openConversation(it)
+            },
+            onBack = {
+                currentScreen = "main"
+            }
+        )
+    }
+}    
