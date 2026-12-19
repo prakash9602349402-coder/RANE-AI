@@ -1701,3 +1701,109 @@ fun WaveStudio(
         }
     }
 }
+@Composable
+fun HistoryStudio(
+    conversations: List<ConversationItem>,
+    currentConversationId: String,
+    onOpenConversation: (String) -> Unit,
+    onNewChat: () -> Unit,
+    onBack: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(RaneBackground)
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            TextButton(onClick = onBack) {
+                Text("← वापस", color = RaneCyan)
+            }
+
+            Spacer(modifier = Modifier.weight(1f))
+
+            Text(
+                "CHAT HISTORY",
+                color = RaneCyan,
+                fontWeight = FontWeight.Bold
+            )
+        }
+
+        Button(
+            onClick = onNewChat,
+            modifier = Modifier.fillMaxWidth(),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = RanePurple
+            )
+        ) {
+            Text("+ नई बातचीत")
+        }
+
+        if (conversations.isEmpty()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    "अभी कोई पुरानी बातचीत नहीं है।",
+                    color = Color.LightGray
+                )
+            }
+        } else {
+            LazyColumn(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                items(
+                    items = conversations,
+                    key = { it.conversationId }
+                ) { conversation ->
+                    val isSelected =
+                        conversation.conversationId == currentConversationId
+
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                onOpenConversation(
+                                    conversation.conversationId
+                                )
+                            },
+                        colors = CardDefaults.cardColors(
+                            containerColor = if (isSelected) {
+                                RanePurple.copy(alpha = 0.35f)
+                            } else {
+                                RaneCard
+                            }
+                        )
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Text(
+                                text = conversation.title,
+                                color = Color.White,
+                                fontWeight = FontWeight.SemiBold
+                            )
+
+                            if (conversation.updatedAt.isNotBlank()) {
+                                Text(
+                                    text = conversation.updatedAt,
+                                    color = Color.LightGray,
+                                    fontSize = 11.sp
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
