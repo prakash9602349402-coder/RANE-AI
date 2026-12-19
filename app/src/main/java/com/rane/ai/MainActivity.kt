@@ -1195,3 +1195,166 @@ fun MainScreen(
         }
     }
 }
+@Composable
+fun ChatBubble(message: ChatMessage) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = if (message.isUser) {
+            Arrangement.End
+        } else {
+            Arrangement.Start
+        }
+    ) {
+        Column(
+            modifier = Modifier
+                .widthIn(max = 300.dp)
+                .clip(
+                    RoundedCornerShape(
+                        topStart = 18.dp,
+                        topEnd = 18.dp,
+                        bottomStart = if (message.isUser) 18.dp else 4.dp,
+                        bottomEnd = if (message.isUser) 4.dp else 18.dp
+                    )
+                )
+                .background(
+                    if (message.isUser) RanePurple else RaneCard
+                )
+                .padding(12.dp)
+        ) {
+            Text(
+                text = if (message.isUser) "आप" else "PICASSU",
+                color = RaneCyan,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold
+            )
+
+            Spacer(modifier = Modifier.height(5.dp))
+
+            Text(
+                text = message.text,
+                color = Color.White,
+                fontSize = 15.sp
+            )
+        }
+    }
+}
+
+@Composable
+fun AvatarFigure(
+    name: String,
+    type: String
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Canvas(
+            modifier = Modifier.size(
+                width = 150.dp,
+                height = 175.dp
+            )
+        ) {
+            val centerX = size.width / 2f
+            val headTop = 12.dp.toPx()
+            val headWidth = 88.dp.toPx()
+            val headHeight = 85.dp.toPx()
+
+            drawRoundRect(
+                color = Color(0xFF29394B),
+                topLeft = Offset(
+                    centerX - headWidth / 2,
+                    headTop
+                ),
+                size = Size(headWidth, headHeight),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(
+                    22.dp.toPx()
+                )
+            )
+
+            drawRoundRect(
+                color = RaneCyan,
+                topLeft = Offset(
+                    centerX - headWidth / 2,
+                    headTop
+                ),
+                size = Size(headWidth, headHeight),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(
+                    22.dp.toPx()
+                ),
+                style = Stroke(width = 2.dp.toPx())
+            )
+
+            val eyeY = headTop + 38.dp.toPx()
+            val eyeOffset = 22.dp.toPx()
+
+            drawCircle(
+                color = RaneCyan,
+                radius = 5.dp.toPx(),
+                center = Offset(centerX - eyeOffset, eyeY)
+            )
+
+            drawCircle(
+                color = RaneCyan,
+                radius = 5.dp.toPx(),
+                center = Offset(centerX + eyeOffset, eyeY)
+            )
+
+            drawLine(
+                color = RaneCyan,
+                start = Offset(
+                    centerX - 13.dp.toPx(),
+                    headTop + 62.dp.toPx()
+                ),
+                end = Offset(
+                    centerX + 13.dp.toPx(),
+                    headTop + 62.dp.toPx()
+                ),
+                strokeWidth = 2.dp.toPx(),
+                cap = StrokeCap.Round
+            )
+
+            drawRoundRect(
+                color = Color(0xFF29394B),
+                topLeft = Offset(
+                    centerX - 53.dp.toPx(),
+                    headTop + headHeight + 8.dp.toPx()
+                ),
+                size = Size(
+                    106.dp.toPx(),
+                    65.dp.toPx()
+                ),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(
+                    24.dp.toPx()
+                )
+            )
+
+            drawRoundRect(
+                color = RaneCyan,
+                topLeft = Offset(
+                    centerX - 53.dp.toPx(),
+                    headTop + headHeight + 8.dp.toPx()
+                ),
+                size = Size(
+                    106.dp.toPx(),
+                    65.dp.toPx()
+                ),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(
+                    24.dp.toPx()
+                ),
+                style = Stroke(width = 2.dp.toPx())
+            )
+        }
+
+        Text(
+            text = name,
+            color = RaneCyan,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.Bold
+        )
+
+        Text(
+            text = type,
+            color = Color.LightGray,
+            fontSize = 11.sp
+        )
+    }
+}
