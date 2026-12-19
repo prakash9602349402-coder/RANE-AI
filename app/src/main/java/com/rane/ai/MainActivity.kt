@@ -258,3 +258,137 @@ fun RaneAIApp() {
         ttsEngine?.stop()
         isSpeaking = false
     }
+    fun speakAnswer(text: String) {
+        val cleanText = cleanSpeechText(text)
+        val engine = ttsEngine ?: return
+
+        if (cleanText.isNotBlank()) {
+            stopSpeaking()
+            engine.speak(
+                cleanText,
+                TextToSpeech.QUEUE_FLUSH,
+                null,
+                "RANE_AI_REPLY"
+            )
+        }
+    }
+
+    fun sendMessage(text: String) {
+        val cleanMessage = text.trim()
+
+        if (
+            cleanMessage.isEmpty() ||
+            isLoading ||
+            userId.isBlank() ||
+            conversationId.isBlank()
+        ) return
+
+        messages.add(
+            ChatMessage(
+                text = cleanMessage,
+                isUser = true
+            )
+        )
+
+        messageInput = ""
+        isLoading = true
+        voiceStatus = "जवाब तैयार हो रहा है..."
+
+        scope.launch {
+            try {
+                val answer = sendRaneMessage(
+                    userId = userId,
+                    conversationId = conversationId,
+                    messages = messages.toList()
+                )
+
+                messages.add(
+                    ChatMessage(
+                        text = answer,
+                        isUser = false
+                    )
+                )
+
+                voiceStatus = "तैयार हूँ"
+                speakAnswer(answer)
+
+                val updated =
+                    loadRaneConversations(userId)
+
+                conversations.clear()
+                conversations.addAll(updated)
+
+            } catch (error: Exception) {
+                voiceStatus = "कनेक्शन में समस्या हुई"
+
+                messages.add(
+                    ChatMessage(
+                        text = "R@NE AI से कनेक्शन नहीं हो पाया। इंटरनेट जाँचकर दोबारा प्रयास करें।",
+                        isUser = false
+                    )
+                )
+            } finally {
+                isLoading = false
+            }
+        }
+    }
+
+    fun openConversation(id: String) {
+        if (id.isBlank() || userId.isBlank()) return
+
+        scope.launch {
+            try {
+                isLoading = true
+
+                val loadedMessages =
+                    loadRaneMessages(userId, id)
+
+                messages.clear()
+                messages.addAll(loadedMessages)
+
+                saveConversationId(id)
+                currentScreen = "main"
+                voiceStatus = "पुरानी बातचीत खुल गई"
+
+            } catch (error: Exception) {
+                voiceStatus =
+                    "पुरानी बातचीत लोड नहीं हो सकी"
+            } finally {
+                isLoading = false
+            }
+        }
+    }
+
+    fun createNewChat() {
+        if (userId.isBlank()) {
+            voiceStatus = "यूज़र कनेक्शन तैयार हो रहा है"
+            return
+        }
+
+        scope.launch {
+            try {
+                isLoading = true
+
+                val newId = createRaneConversation(
+                    userId = userId,
+                    title = "New Chat"
+                )
+
+                messages.clear()
+                saveConversationId(newId)
+                currentScreen = "main"
+                voiceStatus = "नई बातचीत तैयार है"
+
+                val updated =
+                    loadRaneConversations(userId)
+
+                conversations.clear()
+                conversations.addAll(updated)
+
+            } catch (error: Exception) {
+                voiceStatus = "नई बातचीत नहीं बन सकी"
+            } finally {
+                isLoading = false
+            }
+        }
+    }
