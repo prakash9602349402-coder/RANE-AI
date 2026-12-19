@@ -1436,3 +1436,119 @@ fun HorizontalSoundWaves(
         }
     }
 }
+@Composable
+fun AvatarStudio(
+    avatar: AvatarProfile,
+    onAvatarChange: (AvatarProfile) -> Unit,
+    onBack: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(RaneBackground)
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            TextButton(onClick = onBack) {
+                Text("← वापस", color = RaneCyan)
+            }
+            Spacer(modifier = Modifier.weight(1f))
+            Text(
+                "AVATAR STUDIO",
+                color = RaneCyan,
+                fontWeight = FontWeight.Bold
+            )
+        }
+
+        AvatarFigure(
+            avatar = avatar,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(180.dp)
+        )
+
+        OutlinedTextField(
+            value = avatar.name,
+            onValueChange = {
+                onAvatarChange(avatar.copy(name = it))
+            },
+            label = { Text("Avatar का नाम") },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true
+        )
+
+        Text("Avatar का प्रकार", color = RaneCyan)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("Robot", "Human", "Hybrid", "Cartoon").forEach { type ->
+                FilterChip(
+                    selected = avatar.type == type,
+                    onClick = {
+                        onAvatarChange(avatar.copy(type = type))
+                    },
+                    label = { Text(type) }
+                )
+            }
+        }
+
+        Text("लिंग", color = RaneCyan)
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            listOf("Male", "Female").forEach { gender ->
+                FilterChip(
+                    selected = avatar.gender == gender,
+                    onClick = {
+                        onAvatarChange(avatar.copy(gender = gender))
+                    },
+                    label = { Text(gender) }
+                )
+            }
+        }
+
+        Text("आयु वर्ग", color = RaneCyan)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("Child", "Young Adult", "Elderly").forEach { age ->
+                FilterChip(
+                    selected = avatar.ageGroup == age,
+                    onClick = {
+                        onAvatarChange(avatar.copy(ageGroup = age))
+                    },
+                    label = { Text(age) }
+                )
+            }
+        }
+
+        Text("व्यक्तित्व", color = RaneCyan)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("Serious", "Friendly", "Professional").forEach { style ->
+                FilterChip(
+                    selected = avatar.personality == style,
+                    onClick = {
+                        onAvatarChange(avatar.copy(personality = style))
+                    },
+                    label = { Text(style) }
+                )
+            }
+        }
+
+        Text("आवाज़ की गहराई", color = RaneCyan)
+        Slider(
+            value = avatar.voicePitch,
+            onValueChange = {
+                onAvatarChange(avatar.copy(voicePitch = it))
+            },
+            valueRange = 0.5f..1.5f
+        )
+
+        Text("बोलने की गति", color = RaneCyan)
+        Slider(
+            value = avatar.voiceSpeed,
+            onValueChange = {
+                onAvatarChange(avatar.copy(voiceSpeed = it))
+            },
+            valueRange = 0.5f..1.5f
+        )
+    }
+}
