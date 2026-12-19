@@ -395,4 +395,147 @@ fun RaneAIApp() {
             }
         }
     }
+    DisposableEffect(context) {
+        val engine = TextToSpeech(context) { status ->
+            if (status == TextToSpeech.SUCCESS) {
+                ttsEngine?.let {
+                    engineLanguageSetup(it, avatar)
+                }
+            }
+        }
 
+        ttsEngine = engine
+
+        engine.setOnUtteranceProgressListener(
+            object : UtteranceProgressListener() {
+                override fun onStart(id: String?) {
+                    runOnUiThread {
+                        isSpeaking = true
+                    }
+                }
+
+                override fun onDone(id: String?) {
+                    runOnUiThread {
+                        isSpeaking = false
+                    }
+                }
+
+                override fun onError(id: String?) {
+                    runOnUiThread {
+                        isSpeaking = false
+                    }
+                }
+            }
+        )
+
+        val recognizer =
+            if (SpeechRecognizer.isRecognitionAvailable(context)) {
+                SpeechRecognizer.createSpeechRecognizer(context)
+            } else {
+                null
+            }
+
+        speechRecognizer = recognizer
+
+        recognizer?.setRecognitionListener(
+            object : RecognitionListener {
+
+                override fun onReadyForSpeech(params: Bundle?) {
+                    voiceStatus = "सुन रहा हूँ..."
+                    isListening = true
+                }
+
+                override fun onBeginningOfSpeech() {}
+
+                override fun onRmsChanged(rmsdB: Float) {}
+
+                override fun onBufferReceived(buffer: ByteArray?) {}
+
+                override fun onEndOfSpeech() {
+                    isListening = false
+                    voiceStatus = "जवाब तैयार हो रहा है..."
+                }
+
+                override fun onError(error: Int) {
+                    isListening = false
+                    voiceStatus = "आवाज़ पहचानने में समस्या हुई"
+                }
+
+                override fun onResults(results: Bundle?) {
+                    isListening = false
+
+                    val spokenText = results
+                        ?.getStringArrayList(
+                            SpeechRecognizer.RESULTS_RECOGNITION
+                        )
+                        ?.firstOrNull()
+
+                    if (!spokenText.isNullOrBlank()) {
+                        sendMessage(spokenText)
+                    } else {
+                        voiceStatus = "आवाज़ समझ नहीं आई"
+                    }
+                }
+
+                override fun onPartialResults(results: Bundle?) {}
+
+                override fun onEvent(
+                    eventType: Int,
+                    params: Bundle?
+                ) {}
+            }
+        )
+
+        onDispose {
+            recognizer?.destroy()
+            engine.stop()
+            engine.shutdown()
+            speechRecognizer = null
+            ttsEngine = null
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        try {
+            val savedId = preferences.getString(
+                USER_ID_KEY,
+                null
+            )
+
+            val activeUserId = initializeRaneUser(
+                savedId
+            )
+
+            userId = activeUserId
+
+            preferences.edit()
+                .putString(USER_ID_KEY, activeUserId)
+                .apply()
+
+            val loadedConversations =
+                loadRaneConversations(activeUserId)
+
+            conversations.clear()
+            conversations.addAll(loadedConversations)
+
+            if (loadedConversations.isNotEmpty()) {
+                val savedConversation =
+                    preferences.getString(
+                        CONVERSATION_ID_KEY,
+                        null
+                    )
+
+                val selected = loadedConversations.firstOrNull {
+                    it.conversationId == savedConversation
+                } ?: loadedConversations.first()
+
+                openConversation(selected.conversationId)
+            } else {
+                createNewChat()
+            }
+
+        } catch (error: Exception) {
+            voiceStatus = "सर्वर से कनेक्शन नहीं हो पाया"
+        }
+    }
+    
