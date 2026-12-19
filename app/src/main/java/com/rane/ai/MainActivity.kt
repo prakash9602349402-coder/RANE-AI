@@ -1358,3 +1358,81 @@ fun AvatarFigure(
         )
     }
 }
+@Composable
+fun HorizontalSoundWaves(
+    settings: WaveSettings,
+    active: Boolean
+) {
+    val infiniteTransition = rememberInfiniteTransition(
+        label = "RaneWaveAnimation"
+    )
+
+    val phase by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = (2f * Math.PI).toFloat(),
+        animationSpec = infiniteRepeatable(
+            animation = tween(
+                durationMillis = (
+                    3000 / settings.speed.coerceAtLeast(0.2f)
+                ).toInt(),
+                easing = LinearEasing
+            ),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "WavePhase"
+    )
+
+    Canvas(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(220.dp)
+    ) {
+        val centerY = size.height / 2f
+        val amplitude = settings.height.dp.toPx()
+        val waveCount = settings.count.coerceIn(1, 8)
+
+        for (wave in 0 until waveCount) {
+            val path = Path()
+            val offset = wave * 0.65f
+            val strength = if (active) {
+                1f
+            } else {
+                0.25f
+            }
+
+            for (step in 0..120) {
+                val x = size.width * step / 120f
+
+                val normalizedX =
+                    x / size.width * 2f * Math.PI.toFloat()
+
+                val y = centerY +
+                    kotlin.math.sin(
+                        normalizedX * 2f + phase + offset
+                    ) * amplitude * strength *
+                    (1f - wave * 0.09f)
+
+                if (step == 0) {
+                    path.moveTo(x, y)
+                } else {
+                    path.lineTo(x, y)
+                }
+            }
+
+            drawPath(
+                path = path,
+                color = settings.color.copy(
+                    alpha = if (settings.glow) {
+                        0.35f
+                    } else {
+                        0.85f
+                    }
+                ),
+                style = Stroke(
+                    width = settings.thickness.dp.toPx(),
+                    cap = StrokeCap.Round
+                )
+            )
+        }
+    }
+}
