@@ -199,3 +199,237 @@ fun RaneAIApp() {
             Context.MODE_PRIVATE
         )
     }
+    fun saveConversationId(id: String) {
+        conversationId = id
+        preferences.edit()
+            .putString(CONVERSATION_ID_KEY, id)
+            .apply()
+    }
+
+    fun stopSpeaking() {
+        ttsEngine?.stop()
+        isSpeaking = false
+    }
+
+    fun speakAnswer(text: String) {
+        val cleanText = cleanSpeechText(text)
+        val engine = ttsEngine ?: return
+
+        if (cleanText.isNotBlank()) {
+            stopSpeaking()
+            engine.speak(
+                cleanText,
+                TextToSpeech.QUEUE_FLUSH,
+                null,
+                "RANE_AI_REPLY"
+            )
+        }
+    }
+
+    fun createNewChat() {
+        if (userId.isBlank()) {
+            voiceStatus = "यूज़र तैयार नहीं है"
+            return
+        }
+
+        scope.launch {
+            try {
+                val newId = createRaneConversation(
+                    userId,
+                    "नई बातचीत"
+                )
+
+                saveConversationId(newId)
+                messages.clear()
+
+                conversations.add(
+                    0,
+                    ConversationItem(
+                        conversationId = newId,
+                        title = "नई बातचीत"
+                    )
+                )
+
+                currentScreen = "main"
+                voiceStatus = "नई बातचीत शुरू हुई"
+            } catch (error: Exception) {
+                voiceStatus = "नई बातचीत नहीं बन पाई"
+            }
+        }
+    }
+
+    fun openConversation(id: String) {
+        if (userId.isBlank()) return
+
+        saveConversationId(id)
+
+        scope.launch {
+            try {
+                val loaded = loadRaneMessages(userId, id)
+                messages.clear()
+                messages.addAll(loaded)
+                currentScreen = "main"
+                voiceStatus = "पुरानी बातचीत खुल गई"
+            } catch (error: Exception) {
+                voiceStatus = "बातचीत लोड नहीं हो पाई"
+            }
+        }
+    }
+
+    fun sendMessage(rawText: String) {
+        val text = rawText.trim()
+
+        if (text.isBlank() || isLoading) return
+
+        if (userId.isBlank()) {
+            voiceStatus = "यूज़र तैयार होने की प्रतीक्षा करें"
+            return
+        }
+
+        messages.add(
+            ChatMessage(
+                text = text,
+                isUser = true
+            )
+        )
+
+        messageInput = ""
+        isLoading = true
+        stopSpeaking()
+        voiceStatus = "PICASSU सोच रहा है..."
+
+        scope.launch {
+            try {
+                if (conversationId.isBlank()) {
+                    val newId = createRaneConversation(
+                        userId,
+                        text.take(40)
+                    )
+                    saveConversationId(newId)
+                }
+
+                val answer = sendRaneMessage(
+                    userId,
+                    conversationId,
+                    messages.toList()
+                )
+
+                messages.add(
+                    ChatMessage(
+                        text = answer,
+                        isUser = false
+                    )
+                )
+
+                voiceStatus = "जवाब तैयार है"
+                speakAnswer(answer)
+            } catch (error: Exception) {
+                messages.add(
+                    ChatMessage(
+                        text = "त्रुटि: ${error.message ?: "सर्वर से जवाब नहीं मिला"}",
+                        isUser = false
+                    )
+                )
+                voiceStatus = "संदेश भेजने में समस्या हुई"
+            } finally {
+                isLoading = false
+            }
+        }
+    }
+
+    DisposableEffect(context) {
+        var recognizer: SpeechRecognizer? = null
+        var engine: TextToSpeech? = null
+
+        if (SpeechRecognizer.isRecognitionAvailable(context)) {
+            recognizer = SpeechRecognizer.createSpeechRecognizer(context)
+
+            recognizer.setRecognitionListener(
+                object : RecognitionListener {
+                    override fun onReadyForSpeech(params: Bundle?) {
+                        isListening = true
+                        voiceStatus = "सुन रहा हूँ..."
+                    }
+
+                    override fun onBeginningOfSpeech() {
+                        isListening = true
+                    }
+
+                    override fun onRmsChanged(rmsdB: Float) {}
+
+                    override fun onBufferReceived(buffer: ByteArray?) {}
+
+                    override fun onEndOfSpeech() {
+                        isListening = false
+                        voiceStatus = "जवाब तैयार हो रहा है..."
+                    }
+
+                    override fun onError(error: Int) {
+                        isListening = false
+                        voiceStatus = "आवाज़ पहचानने में समस्या हुई"
+                    }
+
+                    override fun onResults(results: Bundle?) {
+                        isListening = false
+
+                        val spokenText = results
+                            ?.getStringArrayList(
+                                SpeechRecognizer.RESULTS_RECOGNITION
+                            )
+                            ?.firstOrNull()
+
+                        if (!spokenText.isNullOrBlank()) {
+                            sendMessage(spokenText)
+                        } else {
+                            voiceStatus = "आवाज़ समझ नहीं आई"
+                        }
+                    }
+
+                    override fun onPartialResults(results: Bundle?) {}
+
+                    override fun onEvent(
+                        eventType: Int,
+                        params: Bundle?
+                    ) {}
+                }
+            )
+        }
+
+        speechRecognizer = recognizer
+
+        engine = TextToSpeech(context) { status ->
+            if (status == TextToSpeech.SUCCESS) {
+                engine?.let {
+                    engineLanguageSetup(it, avatar)
+                }
+            }
+        }
+
+        ttsEngine = engine
+
+        engine?.setOnUtteranceProgressListener(
+            object : UtteranceProgressListener() {
+                override fun onStart(utteranceId: String?) {
+                    isSpeaking = true
+                }
+
+                override fun onDone(utteranceId: String?) {
+                    isSpeaking = false
+                }
+
+                override fun onError(utteranceId: String?) {
+                    isSpeaking = false
+                }
+            }
+        )
+
+        onDispose {
+            recognizer?.destroy()
+            engine?.stop()
+            engine?.shutdown()
+            speechRecognizer = null
+            ttsEngine = null
+            isListening = false
+            isSpeaking = false
+        }
+    }
