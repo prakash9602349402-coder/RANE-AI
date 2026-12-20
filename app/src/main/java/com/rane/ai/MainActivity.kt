@@ -1025,4 +1025,195 @@ fun MainScreen(
         }
     }
 }
+@Composable
+fun HorizontalSoundWaves(
+    settings: WaveSettings,
+    active: Boolean,
+    modifier: Modifier = Modifier.height(220.dp)
+) {
+    val infiniteTransition = rememberInfiniteTransition(
+        label = "RaneWaveAnimation"
+    )
+
+    val phase by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = (2f * Math.PI).toFloat(),
+        animationSpec = infiniteRepeatable(
+            animation = tween(
+                durationMillis = (
+                    3000 / settings.speed.coerceAtLeast(0.2f)
+                ).toInt(),
+                easing = LinearEasing
+            ),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "WavePhase"
+    )
+
+    Canvas(
+        modifier = modifier.fillMaxWidth()
+    ) {
+        val centerY = size.height / 2f
+        val amplitude = settings.height.dp.toPx()
+        val waveCount = settings.count.coerceIn(1, 8)
+
+        for (wave in 0 until waveCount) {
+            val path = Path()
+            val offset = wave * 0.65f
+            val strength = if (active) {
+                1f
+            } else {
+                0.25f
+            }
+
+            for (step in 0..120) {
+                val x = size.width * step / 120f
+
+                val normalizedX =
+                    x / size.width * 2f * Math.PI.toFloat()
+
+                val y = centerY +
+                    kotlin.math.sin(
+                        normalizedX * 2f + phase + offset
+                    ) * amplitude * strength *
+                    (1f - wave * 0.09f)
+
+                if (step == 0) {
+                    path.moveTo(x, y)
+                } else {
+                    path.lineTo(x, y)
+                }
+            }
+
+            drawPath(
+                path = path,
+                color = settings.color.copy(
+                    alpha = if (settings.glow) {
+                        0.35f
+                    } else {
+                        0.85f
+                    }
+                ),
+                style = Stroke(
+                    width = settings.thickness.dp.toPx(),
+                    cap = StrokeCap.Round
+                )
+            )
+        }
+    }
+}
+@Composable
+fun AvatarStudio(
+    avatar: AvatarProfile,
+    onAvatarChange: (AvatarProfile) -> Unit,
+    onBack: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(RaneBackground)
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            TextButton(onClick = onBack) {
+                Text("← वापस", color = RaneCyan)
+            }
+            Spacer(modifier = Modifier.weight(1f))
+            Text(
+                "AVATAR STUDIO",
+                color = RaneCyan,
+                fontWeight = FontWeight.Bold
+            )
+        }
+
+        AvatarFigure(
+            name = avatar.name,
+            type = avatar.type
+        )
+
+        OutlinedTextField(
+            value = avatar.name,
+            onValueChange = {
+                onAvatarChange(avatar.copy(name = it))
+            },
+            label = { Text("Avatar का नाम") },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true
+        )
+
+        Text("Avatar का प्रकार", color = RaneCyan)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("Robot", "Human", "Hybrid", "Cartoon").forEach { type ->
+                FilterChip(
+                    selected = avatar.type == type,
+                    onClick = {
+                        onAvatarChange(avatar.copy(type = type))
+                    },
+                    label = { Text(type) }
+                )
+            }
+        }
+
+        Text("लिंग", color = RaneCyan)
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            listOf("Male", "Female").forEach { gender ->
+                FilterChip(
+                    selected = avatar.gender == gender,
+                    onClick = {
+                        onAvatarChange(avatar.copy(gender = gender))
+                    },
+                    label = { Text(gender) }
+                )
+            }
+        }
+
+        Text("आयु वर्ग", color = RaneCyan)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("Child", "Young Adult", "Elderly").forEach { age ->
+                FilterChip(
+                    selected = avatar.ageGroup == age,
+                    onClick = {
+                        onAvatarChange(avatar.copy(ageGroup = age))
+                    },
+                    label = { Text(age) }
+                )
+            }
+        }
+
+        Text("व्यक्तित्व", color = RaneCyan)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("Serious", "Friendly", "Professional").forEach { style ->
+                FilterChip(
+                    selected = avatar.personality == style,
+                    onClick = {
+                        onAvatarChange(avatar.copy(personality = style))
+                    },
+                    label = { Text(style) }
+                )
+            }
+        }
+
+        Text("आवाज़ की गहराई", color = RaneCyan)
+        Slider(
+            value = avatar.voicePitch,
+            onValueChange = {
+                onAvatarChange(avatar.copy(voicePitch = it))
+            },
+            valueRange = 0.5f..1.5f
+        )
+
+        Text("बोलने की गति", color = RaneCyan)
+        Slider(
+            value = avatar.voiceSpeed,
+            onValueChange = {
+                onAvatarChange(avatar.copy(voiceSpeed = it))
+            },
+            valueRange = 0.5f..1.5f
+        )
+    }
+}
 
