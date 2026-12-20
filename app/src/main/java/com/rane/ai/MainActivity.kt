@@ -772,3 +772,136 @@ private fun startVoiceRecognition(
         )
     }
 }
+@Composable
+fun MainScreen(
+    messages: SnapshotStateList<ChatMessage>,
+    messageInput: String,
+    onMessageChange: (String) -> Unit,
+    isListening: Boolean,
+    isSpeaking: Boolean,
+    isLoading: Boolean,
+    voiceStatus: String,
+    avatar: AvatarProfile,
+    waveSettings: WaveSettings,
+    conversations: SnapshotStateList<ConversationItem>,
+    attachmentStatus: String,
+    onSend: () -> Unit,
+    onVoice: () -> Unit,
+    onAvatar: () -> Unit,
+    onWaves: () -> Unit,
+    onHistory: () -> Unit,
+    onNewChat: () -> Unit,
+    onStopSpeaking: () -> Unit,
+    onPhoto: () -> Unit,
+    onVideo: () -> Unit,
+    onFile: () -> Unit
+) {
+    val listState =
+        androidx.compose.foundation.lazy.rememberLazyListState()
+
+    var attachmentMenu by remember {
+        mutableStateOf(false)
+    }
+
+    LaunchedEffect(messages.size) {
+        if (messages.isNotEmpty()) {
+            listState.animateScrollToItem(
+                messages.lastIndex
+            )
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(RaneBackground)
+            .padding(12.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(
+                modifier = Modifier.weight(1f)
+            ) {
+                Text(
+                    "R@NE AI",
+                    color = Color.White,
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.Bold
+                )
+
+                Text(
+                    voiceStatus,
+                    color = RaneCyan,
+                    fontSize = 12.sp
+                )
+            }
+
+            TextButton(onClick = onNewChat) {
+                Text("＋ नया चैट", color = RaneCyan)
+            }
+
+            TextButton(onClick = onHistory) {
+                Text("इतिहास", color = Color.White)
+            }
+
+            IconButton(onClick = onAvatar) {
+                Icon(
+                    Icons.Default.MoreVert,
+                    contentDescription = "Avatar Studio",
+                    tint = Color.White
+                )
+            }
+        }
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(220.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            HorizontalSoundWaves(
+                settings = waveSettings,
+                active = isListening || isSpeaking || isLoading
+            )
+
+            AvatarFigure(
+                name = avatar.name,
+                type = avatar.type
+            )
+        }
+
+        TextButton(
+            onClick = onWaves,
+            modifier = Modifier.align(Alignment.End)
+        ) {
+            Text("〰 Wave Settings", color = RaneCyan)
+        }
+
+        LazyColumn(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(),
+            state = listState,
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+            contentPadding = PaddingValues(vertical = 12.dp)
+        ) {
+            items(
+                items = messages,
+                key = { it.id }
+            ) { message ->
+                ChatBubble(message = message)
+            }
+
+            if (isLoading) {
+                item {
+                    Text(
+                        "PICASSU जवाब तैयार कर रहा है...",
+                        color = RaneCyan,
+                        fontSize = 13.sp
+                    )
+                }
+            }
+        }
+        
