@@ -383,4 +383,156 @@ override fun onBufferReceived(buffer: ByteArray?) {}
                     stopSpeaking()
 
                     if (
-                       
+ContextCompat.checkSelfPermission(
+                            context,
+                            Manifest.permission.RECORD_AUDIO
+                        ) == PackageManager.PERMISSION_GRANTED
+                    ) {
+                        startVoiceRecognition(
+                            speechRecognizer,
+                            context,
+                            avatar.language
+                        )
+                        isListening = true
+                    } else {
+                        permissionLauncher.launch(
+                            Manifest.permission.RECORD_AUDIO
+                        )
+                    }
+                }
+            },
+            onAvatar = {
+                currentScreen = "avatar"
+            },
+            onWaves = {
+                currentScreen = "waves"
+            },
+            onHistory = {
+                currentScreen = "history"
+            },
+            onNewChat = {
+                createNewChat()
+            },
+            onStopSpeaking = {
+                stopSpeaking()
+            },
+            onPhoto = {
+                imagePicker.launch("image/*")
+            },
+            onVideo = {
+                videoPicker.launch("video/*")
+            },
+            onFile = {
+                filePicker.launch(arrayOf("*/*"))
+            }
+        )
+
+        "avatar" -> AvatarStudio(
+            avatar = avatar,
+            onAvatarChange = {
+                avatar = it
+                ttsEngine?.let { engine ->
+                    engineLanguageSetup(engine, avatar)
+                }
+            },
+            onBack = {
+                currentScreen = "main"
+            }
+        )
+
+        "waves" -> WaveStudio(
+            settings = waveSettings,
+            onSettingsChange = {
+                waveSettings = it
+            },
+            onBack = {
+                currentScreen = "main"
+            }
+        )
+
+        "history" -> HistoryStudio(
+            conversations = conversations,
+            currentConversationId = conversationId,
+            onOpenConversation = { id ->
+                openConversation(id)
+            },
+            onNewChat = {
+                createNewChat()
+            },
+            onBack = {
+                currentScreen = "main"
+            }
+        )
+    }
+}
+private suspend fun initializeRaneUser(
+    savedId: String?
+): String = withContext(Dispatchers.IO) {
+
+    val body = JSONObject().apply {
+        if (!savedId.isNullOrBlank()) {
+            put("user_id", savedId)
+        }
+        put("display_name", "R@NE AI User")
+    }
+
+    val response = raneApiRequest(
+        method = "POST",
+        path = "/users",
+        body = body
+    )
+
+    response.getString("user_id")
+}
+
+private suspend fun createRaneConversation(
+    userId: String,
+    title: String
+): String = withContext(Dispatchers.IO) {
+
+    val body = JSONObject().apply {
+        put("user_id", userId)
+        put("title", title)
+    }
+
+    val response = raneApiRequest(
+        method = "POST",
+        path = "/conversations",
+        body = body
+    )
+
+    response.getString("conversation_id")
+}
+
+private suspend fun loadRaneConversations(
+    userId: String
+): List<ConversationItem> = withContext(Dispatchers.IO) {
+
+    val encodedId = URLEncoder.encode(
+        userId,
+        "UTF-8"
+    )
+
+    val response = raneApiRequest(
+        method = "GET",
+        path = "/conversations?user_id=$encodedId"
+    )
+
+    val array = response.getJSONArray("conversations")
+    val result = mutableListOf<ConversationItem>()
+
+    for (index in 0 until array.length()) {
+        val item = array.getJSONObject(index)
+
+        result.add(
+            ConversationItem(
+                conversationId = item.getString("conversation_id"),
+                title = item.optString("title", "New Chat"),
+                updatedAt = item.optString("updated_at", "")
+            )
+        )
+    }
+
+    result
+}
+
