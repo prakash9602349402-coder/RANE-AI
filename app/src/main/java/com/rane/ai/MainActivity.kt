@@ -270,3 +270,117 @@ fun RaneAIApp() {
             )
         }
     }
+override fun onBufferReceived(buffer: ByteArray?) {}
+
+                override fun onEndOfSpeech() {
+                    isListening = false
+                    voiceStatus = "जवाब तैयार हो रहा है..."
+                }
+
+                override fun onError(error: Int) {
+                    isListening = false
+                    voiceStatus = "आवाज़ पहचानने में समस्या हुई"
+                }
+
+                override fun onResults(results: Bundle?) {
+                    isListening = false
+
+                    val spokenText = results
+                        ?.getStringArrayList(
+                            SpeechRecognizer.RESULTS_RECOGNITION
+                        )
+                        ?.firstOrNull()
+
+                    if (!spokenText.isNullOrBlank()) {
+                        sendMessage(spokenText)
+                    } else {
+                        voiceStatus = "आवाज़ समझ नहीं आई"
+                    }
+                }
+
+                override fun onPartialResults(results: Bundle?) {}
+
+                override fun onEvent(
+                    eventType: Int,
+                    params: Bundle?
+                ) {}
+            }
+        )
+
+        onDispose {
+            recognizer?.destroy()
+            engine.stop()
+            engine.shutdown()
+            speechRecognizer = null
+            ttsEngine = null
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        try {
+            val savedId = preferences.getString(
+                USER_ID_KEY,
+                null
+            )
+
+            val activeUserId = initializeRaneUser(savedId)
+            userId = activeUserId
+
+            preferences.edit()
+                .putString(USER_ID_KEY, activeUserId)
+                .apply()
+
+            val loadedConversations =
+                loadRaneConversations(activeUserId)
+
+            conversations.clear()
+            conversations.addAll(loadedConversations)
+
+            if (loadedConversations.isNotEmpty()) {
+                val savedConversation =
+                    preferences.getString(
+                        CONVERSATION_ID_KEY,
+                        null
+                    )
+
+                val selected = loadedConversations.firstOrNull {
+                    it.conversationId == savedConversation
+                } ?: loadedConversations.first()
+
+                openConversation(selected.conversationId)
+            } else {
+                createNewChat()
+            }
+
+        } catch (error: Exception) {
+            voiceStatus = "सर्वर से कनेक्शन नहीं हो पाया"
+        }
+    }
+    when (currentScreen) {
+        "main" -> MainScreen(
+            messages = messages,
+            messageInput = messageInput,
+            onMessageChange = {
+                messageInput = it
+            },
+            isListening = isListening,
+            isSpeaking = isSpeaking,
+            isLoading = isLoading,
+            voiceStatus = voiceStatus,
+            avatar = avatar,
+            waveSettings = waveSettings,
+            conversations = conversations,
+            attachmentStatus = attachmentStatus,
+            onSend = {
+                sendMessage(messageInput)
+            },
+            onVoice = {
+                if (isListening) {
+                    speechRecognizer?.stopListening()
+                    isListening = false
+                    voiceStatus = "तैयार हूँ"
+                } else {
+                    stopSpeaking()
+
+                    if (
+                       
