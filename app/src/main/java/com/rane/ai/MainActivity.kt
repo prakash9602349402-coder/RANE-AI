@@ -105,4 +105,168 @@ data class WaveSettings(
 )
 
 class MainActivity : ComponentActivity() {
-  
+  override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        window.statusBarColor =
+            android.graphics.Color.rgb(16, 19, 28)
+
+        window.navigationBarColor =
+            android.graphics.Color.rgb(16, 19, 28)
+
+        setContent {
+            MaterialTheme(
+                colorScheme = darkColorScheme(
+                    primary = RanePurple,
+                    secondary = RaneCyan,
+                    background = RaneBackground,
+                    surface = RaneCard
+                )
+            ) {
+                RaneAIApp()
+            }
+        }
+    }
+}
+@Composable
+fun RaneAIApp() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    var currentScreen by remember {
+        mutableStateOf("main")
+    }
+
+    var avatar by remember {
+        mutableStateOf(AvatarProfile())
+    }
+
+    var waveSettings by remember {
+        mutableStateOf(WaveSettings())
+    }
+
+    val messages = remember {
+        mutableStateListOf<ChatMessage>()
+    }
+
+    val conversations = remember {
+        mutableStateListOf<ConversationItem>()
+    }
+
+    var userId by remember {
+        mutableStateOf("")
+    }
+
+    var conversationId by remember {
+        mutableStateOf("")
+    }
+
+    var messageInput by remember {
+        mutableStateOf("")
+    }
+
+    var isListening by remember {
+        mutableStateOf(false)
+    }
+
+    var isSpeaking by remember {
+        mutableStateOf(false)
+    }
+
+    var isLoading by remember {
+        mutableStateOf(false)
+    }
+
+    var voiceStatus by remember {
+        mutableStateOf("तैयार हूँ")
+    }
+
+    var attachmentStatus by remember {
+        mutableStateOf("")
+    }
+
+    var speechRecognizer by remember {
+        mutableStateOf<SpeechRecognizer?>(null)
+    }
+
+    var ttsEngine by remember {
+        mutableStateOf<TextToSpeech?>(null)
+    }
+
+    val preferences = remember {
+        context.getSharedPreferences(
+            PREFS_NAME,
+            Context.MODE_PRIVATE
+        )
+    }
+
+    val permissionLauncher =
+        rememberLauncherForActivityResult(
+            ActivityResultContracts.RequestPermission()
+        ) { granted ->
+            if (granted) {
+                startVoiceRecognition(
+                    speechRecognizer,
+                    context,
+                    avatar.language
+                )
+                isListening = true
+                voiceStatus = "सुन रहा हूँ..."
+            } else {
+                voiceStatus =
+                    "माइक्रोफोन अनुमति आवश्यक है"
+            }
+        }
+
+    val imagePicker =
+        rememberLauncherForActivityResult(
+            ActivityResultContracts.GetContent()
+        ) { uri ->
+            if (uri != null) {
+                attachmentStatus = "फोटो चुनी गई है"
+            }
+        }
+
+    val videoPicker =
+        rememberLauncherForActivityResult(
+            ActivityResultContracts.GetContent()
+        ) { uri ->
+            if (uri != null) {
+                attachmentStatus = "वीडियो चुना गया है"
+            }
+        }
+
+    val filePicker =
+        rememberLauncherForActivityResult(
+            ActivityResultContracts.OpenDocument()
+        ) { uri ->
+            if (uri != null) {
+                attachmentStatus = "फ़ाइल चुनी गई है"
+            }
+        }
+
+    fun saveConversationId(id: String) {
+        conversationId = id
+        preferences.edit()
+            .putString(CONVERSATION_ID_KEY, id)
+            .apply()
+    }
+
+    fun stopSpeaking() {
+        ttsEngine?.stop()
+        isSpeaking = false
+    }
+    fun speakAnswer(text: String) {
+        val cleanText = cleanSpeechText(text)
+        val engine = ttsEngine ?: return
+
+        if (cleanText.isNotBlank()) {
+            stopSpeaking()
+            engine.speak(
+                cleanText,
+                TextToSpeech.QUEUE_FLUSH,
+                null,
+                "RANE_AI_REPLY"
+            )
+        }
+    }
