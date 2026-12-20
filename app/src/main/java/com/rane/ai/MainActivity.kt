@@ -904,4 +904,125 @@ fun MainScreen(
                 }
             }
         }
-        
+   if (attachmentStatus.isNotBlank()) {
+            Text(
+                attachmentStatus,
+                color = RaneCyan,
+                fontSize = 12.sp
+            )
+        }
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(28.dp))
+                .background(RaneCard)
+                .padding(horizontal = 8.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box {
+                IconButton(
+                    onClick = {
+                        attachmentMenu = true
+                    }
+                ) {
+                    Icon(
+                        Icons.Default.Add,
+                        contentDescription = "Attachment",
+                        tint = RaneCyan
+                    )
+                }
+
+                DropdownMenu(
+                    expanded = attachmentMenu,
+                    onDismissRequest = {
+                        attachmentMenu = false
+                    }
+                ) {
+                    DropdownMenuItem(
+                        text = { Text("📷 फोटो / गैलरी") },
+                        onClick = {
+                            attachmentMenu = false
+                            onPhoto()
+                        }
+                    )
+
+                    DropdownMenuItem(
+                        text = { Text("🎬 वीडियो") },
+                        onClick = {
+                            attachmentMenu = false
+                            onVideo()
+                        }
+                    )
+
+                    DropdownMenuItem(
+                        text = { Text("📎 फ़ाइल") },
+                        onClick = {
+                            attachmentMenu = false
+                            onFile()
+                        }
+                    )
+                }
+            }
+
+            BasicTextField(
+                value = messageInput,
+                onValueChange = onMessageChange,
+                modifier = Modifier.weight(1f),
+                textStyle = TextStyle(
+                    color = Color.White,
+                    fontSize = 15.sp
+                ),
+                cursorBrush = androidx.compose.ui.graphics.SolidColor(
+                    RaneCyan
+                ),
+                decorationBox = { innerTextField ->
+                    Box {
+                        if (messageInput.isEmpty()) {
+                            Text(
+                                "अपना संदेश लिखें...",
+                                color = Color.Gray
+                            )
+                        }
+                        innerTextField()
+                    }
+                }
+            )
+
+            IconButton(
+                onClick = onVoice
+            ) {
+                Icon(
+                    Icons.Default.Mic,
+                    contentDescription = "Voice",
+                    tint = if (isListening) {
+                        RaneCyan
+                    } else {
+                        Color.White
+                    }
+                )
+            }
+
+            IconButton(
+                onClick = onSend,
+                enabled = !isLoading && messageInput.isNotBlank()
+            ) {
+                Icon(
+                    Icons.Default.Send,
+                    contentDescription = "Send",
+                    tint = RaneCyan
+                )
+            }
+        }
+
+        if (isSpeaking) {
+            TextButton(
+                onClick = onStopSpeaking,
+                modifier = Modifier.align(Alignment.End)
+            ) {
+                Text("आवाज़ रोकें", color = RaneCyan)
+            }
+        }
+    }
+}
+
