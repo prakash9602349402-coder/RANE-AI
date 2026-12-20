@@ -535,4 +535,116 @@ private suspend fun loadRaneConversations(
 
     result
 }
+private suspend fun loadRaneMessages(
+    userId: String,
+    conversationId: String
+): List<ChatMessage> = withContext(Dispatchers.IO) {
 
+    val encodedUser = URLEncoder.encode(
+        userId,
+        "UTF-8"
+    )
+
+    val encodedConversation = URLEncoder.encode(
+        conversationId,
+        "UTF-8"
+    )
+
+    val response = raneApiRequest(
+        method = "GET",
+        path = "/messages?user_id=$encodedUser&conversation_id=$encodedConversation"
+    )
+
+    val array = response.getJSONArray("messages")
+    val result = mutableListOf<ChatMessage>()
+
+    for (index in 0 until array.length()) {
+        val item = array.getJSONObject(index)
+        val role = item.optString("role")
+
+        if (role == "user" || role == "assistant") {
+            result.add(
+                ChatMessage(
+                    text = item.optString("content"),
+                    isUser = role == "user"
+                )
+            )
+        }
+    }
+
+    result
+}
+private suspend fun sendRaneMessage(
+    userId: String,
+    conversationId: String,
+    messages: List<ChatMessage>
+): String = withContext(Dispatchers.IO) {
+
+    val messageArray = JSONArray()
+
+    messages.takeLast(18).forEach { message ->
+        messageArray.put(
+            JSONObject().apply {
+                put(
+                    "role",
+                    if (message.isUser) "user" else "assistant"
+                )
+                put("content", message.text)
+            }
+        )
+    }
+
+    val body = JSONObject().apply {
+        put("user_id", userId)
+        put("conversation_id", conversationId)
+        put("messages", messageArray)
+    }
+
+    val response = raneApiRequest(
+        method = "POST",
+        path = "/chat",
+        body = body
+    )
+
+    val answer = response.optString("reply").trim()
+
+    if (answer.isBlank()) {
+        throw Exception("AI से खाली जवाब मिला")
+    }
+
+    answer
+}
+
+private suspend fun raneApiRequest(
+    method: String,
+    path: String,
+    body: JSONObject? = null
+): JSONObject = withContext(Dispatchers.IO) {
+
+    val connection = (
+        URL("$RANE_API_BASE$path").openConnection()
+        as HttpURLConnection
+    )
+
+    try {
+        connection.requestMethod = method
+        connection.connectTimeout = 15000
+        connection.readTimeout = 45000
+        connection.setRequestProperty(
+            "Accept",
+            "application/json"
+        )
+        connection.setRequestProperty(
+            "Content-Type",
+            "application/json; charset=UTF-8"
+        )
+
+        if (body != null) {
+            connection.doOutput = true
+
+            connection.outputStream.use { output ->
+                output.write(
+                    body.toString().toByteArray(Charsets.UTF_8)
+                )
+            }
+        }
