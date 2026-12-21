@@ -1330,3 +1330,107 @@ private suspend fun createRaneConversation(
         throw Exception("बातचीत ID नहीं मिली")
     }
 }
+private suspend fun loadRaneConversations(
+    userId: String
+): List<ConversationItem> {
+    val result = raneApiRequest(
+        path = "/conversations?userId=$userId"
+    )
+
+    val array = result.optJSONArray("conversations")
+        ?: result.optJSONArray("data")
+        ?: JSONArray()
+
+    return buildList {
+        for (index in 0 until array.length()) {
+            val item = array.optJSONObject(index)
+                ?: continue
+
+            add(
+                ConversationItem(
+                    conversationId = item.optString(
+                        "conversationId",
+                        item.optString("id")
+                    ),
+                    title = item.optString(
+                        "title",
+                        "नई बातचीत"
+                    ),
+                    updatedAt = item.optString(
+                        "updatedAt",
+                        ""
+                    )
+                )
+            )
+        }
+    }
+}
+
+private suspend fun loadRaneMessages(
+    userId: String,
+    conversationId: String
+): List<ChatMessage> {
+    if (conversationId.isBlank()) return emptyList()
+
+    val result = raneApiRequest(
+        path = "/messages?userId=$userId&conversationId=$conversationId"
+    )
+
+    val array = result.optJSONArray("messages")
+        ?: result.optJSONArray("data")
+        ?: JSONArray()
+
+    return buildList {
+        for (index in 0 until array.length()) {
+            val item = array.optJSONObject(index)
+                ?: continue
+
+            val role = item.optString(
+                "role",
+                item.optString("sender", "assistant")
+            )
+
+            val content = item.optString(
+                "content",
+                item.optString("text", "")
+            )
+
+            if (content.isNotBlank()) {
+                add(
+                    ChatMessage(
+                        text = content,
+                        isUser = role == "user"
+                    )
+                )
+            }
+        }
+    }
+}
+
+private suspend fun sendRaneMessage(
+    userId: String,
+    conversationId: String,
+    message: String
+): String {
+    val body = JSONObject().apply {
+        put("userId", userId)
+        put("conversationId", conversationId)
+        put("message", message)
+    }
+
+    val result = raneApiRequest(
+        path = "/chat",
+        method = "POST",
+        body = body
+    )
+
+    return result.optString(
+        "reply",
+        result.optString(
+            "response",
+            result.optString("message", "")
+        )
+    ).ifBlank {
+        throw Exception("AI से खाली जवाब मिला")
+    }
+}
