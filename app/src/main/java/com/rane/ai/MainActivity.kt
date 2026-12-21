@@ -420,3 +420,141 @@ private fun RaneAIApp() {
             tts = null
         }
     }
+    suspend fun openConversation(id: String) {
+        conversationId = id
+        messages = loadRaneMessages(userId, id)
+        screen = "chat"
+    }
+
+    LaunchedEffect(Unit) {
+        try {
+            val savedUser = prefs.getString("user_id", "") ?: ""
+            userId = initializeRaneUser(savedUser)
+            prefs.edit().putString("user_id", userId).apply()
+
+            conversations = loadRaneConversations(userId)
+
+            val savedChat = prefs.getString("last_conversation_id", "") ?: ""
+            if (savedChat.isNotBlank()) {
+                conversationId = savedChat
+                messages = loadRaneMessages(userId, savedChat)
+            }
+
+            status = "R@NE AI तैयार है"
+        } catch (e: Exception) {
+            status = "डेटाबेस से जुड़ने में समस्या"
+        }
+    }
+
+    when (screen) {
+        "avatar" -> {
+            AvatarStudio(
+                profile = avatar,
+                onBack = { screen = "chat" },
+                onSave = { updated ->
+                    avatar = updated
+                    prefs.edit()
+                        .putString("avatar_name", updated.name)
+                        .putFloat("voice_pitch", updated.pitch)
+                        .putFloat("voice_speed", updated.speed)
+                        .apply()
+
+                    tts?.setPitch(updated.pitch)
+                    tts?.setSpeechRate(updated.speed)
+                    screen = "chat"
+                }
+            )
+        }
+
+        "waves" -> {
+            WaveStudio(
+                settings = waveSettings,
+                onBack = { screen = "chat" },
+                onSave = { updated ->
+                    waveSettings = updated
+                    screen = "chat"
+                }
+            )
+        }
+
+        "history" -> {
+            HistoryStudio(
+                conversations = conversations,
+                messages = messages,
+                currentConversationId = conversationId,
+                onBack = { screen = "chat" },
+                onNewChat = {
+                    createNewChat()
+                    screen = "chat"
+                },
+                onOpenConversation = { id ->
+                    scope.launch {
+                        openConversation(id)
+                    }
+                }
+            )
+        }
+
+        else -> {
+            MainScreen(
+                messages = messages,
+                input = input,
+                onInputChange = { input = it },
+                onSend = {
+                    sendMessage(input)
+                },
+                onMic = {
+                    if (listening) {
+                        speech?.stopListening()
+                        listening = false
+                    } else {
+                        val permission = ContextCompat.checkSelfPermission(
+                            context,
+                            Manifest.permission.RECORD_AUDIO
+                        )
+
+                        if (permission == PackageManager.PERMISSION_GRANTED) {
+                            val intent = Intent(
+                                RecognizerIntent.ACTION_RECOGNIZE_SPEECH
+                            ).apply {
+                                putExtra(
+                                    RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                                    RecognizerIntent.LANGUAGE_MODEL_FREE_FORM
+                                )
+                                putExtra(
+                                    RecognizerIntent.EXTRA_LANGUAGE,
+                                    "hi-IN"
+                                )
+                                putExtra(
+                                    RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE,
+                                    "hi-IN"
+                                )
+                            }
+                            stopSpeaking()
+                            speech?.startListening(intent)
+                        } else {
+                            permissionLauncher.launch(
+                                Manifest.permission.RECORD_AUDIO
+                            )
+                        }
+                    }
+                },
+                onStopSpeaking = { stopSpeaking() },
+                onNewChat = { createNewChat() },
+                onHistory = { screen = "history" },
+                onAvatar = { screen = "avatar" },
+                onWaves = { screen = "waves" },
+                onPhoto = { photoPicker.launch("image/*") },
+                onVideo = { videoPicker.launch("video/*") },
+                onFile = { filePicker.launch("*/*") },
+                avatar = avatar,
+                waveSettings = waveSettings,
+                loading = loading,
+                listening = listening,
+                speaking = speaking,
+                status = status,
+                attachmentStatus = attachmentStatus
+            )
+        }
+    }
+}
