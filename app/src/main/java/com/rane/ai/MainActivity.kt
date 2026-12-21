@@ -558,3 +558,175 @@ private fun RaneAIApp() {
         }
     }
 }
+@Composable
+private fun MainScreen(
+    messages: List<ChatMessage>,
+    input: String,
+    onInputChange: (String) -> Unit,
+    onSend: () -> Unit,
+    onMic: () -> Unit,
+    onStopSpeaking: () -> Unit,
+    onNewChat: () -> Unit,
+    onHistory: () -> Unit,
+    onAvatar: () -> Unit,
+    onWaves: () -> Unit,
+    onPhoto: () -> Unit,
+    onVideo: () -> Unit,
+    onFile: () -> Unit,
+    avatar: AvatarProfile,
+    waveSettings: WaveSettings,
+    loading: Boolean,
+    listening: Boolean,
+    speaking: Boolean,
+    status: String,
+    attachmentStatus: String
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(RaneBackground)
+            .padding(12.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column {
+                Text(
+                    text = "R@NE AI",
+                    color = RaneCyan,
+                    style = MaterialTheme.typography.headlineSmall
+                )
+                Text(
+                    text = avatar.name,
+                    color = Color.White,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+
+            Row {
+                TextButton(onClick = onHistory) {
+                    Text("इतिहास")
+                }
+                TextButton(onClick = onNewChat) {
+                    Text("नई चैट")
+                }
+            }
+        }
+
+        Divider(color = RanePurple)
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceEvenly
+        ) {
+            TextButton(onClick = onAvatar) {
+                Text("अवतार")
+            }
+            TextButton(onClick = onWaves) {
+                Text("वेव")
+            }
+            TextButton(onClick = onStopSpeaking) {
+                Text("आवाज़ रोकें")
+            }
+        }
+
+        Text(
+            text = status,
+            color = RaneCyan,
+            style = MaterialTheme.typography.bodySmall
+        )
+
+        if (attachmentStatus.isNotBlank()) {
+            Text(
+                text = attachmentStatus,
+                color = Color.LightGray,
+                style = MaterialTheme.typography.bodySmall
+            )
+        }
+
+        LazyColumn(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(),
+            reverseLayout = false
+        ) {
+            items(messages) { message ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 5.dp),
+                    horizontalArrangement = if (message.isUser) {
+                        Arrangement.End
+                    } else {
+                        Arrangement.Start
+                    }
+                ) {
+                    Surface(
+                        color = if (message.isUser) {
+                            RanePurple
+                        } else {
+                            RaneCard
+                        },
+                        shape = RoundedCornerShape(14.dp)
+                    ) {
+                        Text(
+                            text = message.text,
+                            color = Color.White,
+                            modifier = Modifier.padding(12.dp)
+                        )
+                    }
+                }
+            }
+        }
+
+        if (loading) {
+            Text(
+                text = "PICASSU सोच रहा है...",
+                color = RaneCyan,
+                modifier = Modifier.padding(6.dp)
+            )
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            OutlinedTextField(
+                value = input,
+                onValueChange = onInputChange,
+                modifier = Modifier.weight(1f),
+                placeholder = { Text("अपना संदेश लिखें") },
+                maxLines = 4
+            )
+
+            Spacer(modifier = Modifier.width(6.dp))
+
+            Button(
+                onClick = onSend,
+                enabled = input.isNotBlank() && !loading
+            ) {
+                Text("भेजें")
+            }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceEvenly
+        ) {
+            TextButton(onClick = onMic) {
+                Text(if (listening) "सुनना बंद" else "माइक")
+            }
+            TextButton(onClick = onPhoto) {
+                Text("फोटो")
+            }
+            TextButton(onClick = onVideo) {
+                Text("वीडियो")
+            }
+            TextButton(onClick = onFile) {
+                Text("फाइल")
+            }
+        }
+    }
+}
