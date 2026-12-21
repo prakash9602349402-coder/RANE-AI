@@ -1434,3 +1434,113 @@ private suspend fun sendRaneMessage(
         throw Exception("AI से खाली जवाब मिला")
     }
 }
+@Composable
+private fun RaneAvatar(
+    profile: AvatarProfile,
+    speaking: Boolean,
+    listening: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val glow = when {
+        speaking -> RaneCyan
+        listening -> RanePurple
+        else -> Color.Gray
+    }
+
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Box(
+            modifier = Modifier
+                .size(150.dp)
+                .background(
+                    color = RaneCard,
+                    shape = CircleShape
+                )
+                .border(
+                    width = 3.dp,
+                    color = glow,
+                    shape = CircleShape
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            Canvas(
+                modifier = Modifier.size(112.dp)
+            ) {
+                val centerX = size.width / 2f
+                val centerY = size.height / 2f
+
+                drawCircle(
+                    color = Color(0xFF26344B),
+                    radius = size.minDimension * 0.46f
+                )
+
+                drawRoundRect(
+                    color = RaneCyan,
+                    topLeft = Offset(
+                        centerX - 34.dp.toPx(),
+                        centerY - 29.dp.toPx()
+                    ),
+                    size = Size(
+                        68.dp.toPx(),
+                        56.dp.toPx()
+                    ),
+                    cornerRadius = CornerRadius(16.dp.toPx())
+                )
+
+                val eyeY = centerY - 3.dp.toPx()
+                val eyeOffset = 17.dp.toPx()
+
+                drawCircle(
+                    color = Color.White,
+                    radius = 5.dp.toPx(),
+                    center = Offset(
+                        centerX - eyeOffset,
+                        eyeY
+                    )
+                )
+
+                drawCircle(
+                    color = Color.White,
+                    radius = 5.dp.toPx(),
+                    center = Offset(
+                        centerX + eyeOffset,
+                        eyeY
+                    )
+                )
+
+                drawLine(
+                    color = Color.White,
+                    start = Offset(
+                        centerX - 12.dp.toPx(),
+                        centerY + 13.dp.toPx()
+                    ),
+                    end = Offset(
+                        centerX + 12.dp.toPx(),
+                        centerY + 13.dp.toPx()
+                    ),
+                    strokeWidth = 2.dp.toPx()
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Text(
+            text = profile.name,
+            color = RaneCyan,
+            style = MaterialTheme.typography.titleMedium
+        )
+
+        Text(
+            text = when {
+                speaking -> "बोल रहा हूँ..."
+                listening -> "सुन रहा हूँ..."
+                else -> "तैयार हूँ"
+            },
+            color = Color.White,
+            style = MaterialTheme.typography.bodySmall
+        )
+    }
+}
