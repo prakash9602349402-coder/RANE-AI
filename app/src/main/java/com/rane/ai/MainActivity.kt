@@ -1589,3 +1589,17 @@ private fun RaneAvatarWavePanel(
         )
     }
 }
+private fun cleanTextForSpeech(text: String): String {
+    return text
+        .replace(Regex("https?://\\S+"), "")
+        .replace(Regex("```[\\s\\S]*?```"), " ")
+        .replace(Regex("`([^`]*)`"), "$1")
+        .replace(Regex("\\*\\*(.*?)\\*\\*"), "$1")
+        .replace(Regex("[*_#~]"), "")
+        .replace(
+            Regex("[\\uD800-\\uDBFF][\\uDC00-\\uDFFF]"),
+            ""
+        )
+        .replace(Regex("\\s+"), " ")
+        .trim()
+}
