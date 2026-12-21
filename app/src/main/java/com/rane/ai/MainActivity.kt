@@ -1230,3 +1230,103 @@ private fun HistoryStudio(
         )
     }
 }
+private suspend fun raneApiRequest(
+    path: String,
+    method: String = "GET",
+    body: JSONObject? = null
+): JSONObject = withContext(Dispatchers.IO) {
+
+    val connection = URL("$API_BASE$path")
+        .openConnection() as java.net.HttpURLConnection
+
+    try {
+        connection.requestMethod = method
+        connection.connectTimeout = 20000
+        connection.readTimeout = 30000
+        connection.setRequestProperty(
+            "Content-Type",
+            "application/json"
+        )
+        connection.setRequestProperty(
+            "Accept",
+            "application/json"
+        )
+
+        if (body != null) {
+            connection.doOutput = true
+            connection.outputStream.use { output ->
+                output.write(body.toString().toByteArray())
+            }
+        }
+
+        val responseCode = connection.responseCode
+        val stream = if (responseCode in 200..299) {
+            connection.inputStream
+        } else {
+            connection.errorStream
+        }
+
+        val responseText = stream?.bufferedReader()?.use {
+            it.readText()
+        } ?: "{}"
+
+        val result = JSONObject(responseText)
+
+        if (responseCode !in 200..299) {
+            throw Exception(
+                result.optString(
+                    "error",
+                    "सर्वर त्रुटि: $responseCode"
+                )
+            )
+        }
+
+        result
+    } finally {
+        connection.disconnect()
+    }
+}
+
+private suspend fun initializeRaneUser(
+    savedUser: String
+): String {
+    val userId = if (savedUser.isNotBlank()) {
+        savedUser
+    } else {
+        UUID.randomUUID().toString()
+    }
+
+    val body = JSONObject().apply {
+        put("userId", userId)
+    }
+
+    raneApiRequest(
+        path = "/users",
+        method = "POST",
+        body = body
+    )
+
+    return userId
+}
+
+private suspend fun createRaneConversation(
+    userId: String
+): String {
+    val body = JSONObject().apply {
+        put("userId", userId)
+        put("title", "नई बातचीत")
+    }
+
+    val result = raneApiRequest(
+        path = "/conversations",
+        method = "POST",
+        body = body
+    )
+
+    return result.optString(
+        "conversationId",
+        result.optString("id")
+    ).ifBlank {
+        throw Exception("बातचीत ID नहीं मिली")
+    }
+}
