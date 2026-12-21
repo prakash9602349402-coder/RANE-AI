@@ -1118,3 +1118,115 @@ private fun HorizontalSoundWaves(
         }
     }
 }
+@Composable
+private fun HistoryStudio(
+    conversations: List<ConversationItem>,
+    messages: List<ChatMessage>,
+    currentConversationId: String,
+    onBack: () -> Unit,
+    onNewChat: () -> Unit,
+    onOpenConversation: (String) -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(RaneBackground)
+            .padding(16.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "History Studio",
+                color = RaneCyan,
+                style = MaterialTheme.typography.headlineSmall
+            )
+
+            TextButton(onClick = onBack) {
+                Text("वापस")
+            }
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Button(
+            onClick = onNewChat,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("नई बातचीत शुरू करें")
+        }
+
+        Text(
+            text = "सभी बातचीत",
+            color = Color.White,
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.padding(vertical = 12.dp)
+        )
+
+        if (conversations.isEmpty()) {
+            Text(
+                text = "अभी कोई पुरानी बातचीत उपलब्ध नहीं है।",
+                color = Color.LightGray
+            )
+        } else {
+            LazyColumn(
+                modifier = Modifier.weight(1f)
+            ) {
+                items(
+                    items = conversations,
+                    key = { it.conversationId }
+                ) { item ->
+                    val selected =
+                        item.conversationId == currentConversationId
+
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 5.dp)
+                            .clickable {
+                                onOpenConversation(item.conversationId)
+                            },
+                        color = if (selected) {
+                            RanePurple
+                        } else {
+                            RaneCard
+                        },
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(14.dp)
+                        ) {
+                            Text(
+                                text = item.title,
+                                color = Color.White,
+                                style = MaterialTheme.typography.titleMedium
+                            )
+
+                            Text(
+                                text = item.updatedAt,
+                                color = Color.LightGray,
+                                style = MaterialTheme.typography.bodySmall
+                            )
+
+                            if (selected) {
+                                Text(
+                                    text = "वर्तमान बातचीत",
+                                    color = RaneCyan,
+                                    style = MaterialTheme.typography.labelSmall
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        Text(
+            text = "वर्तमान चैट के संदेश: ${messages.size}",
+            color = RaneCyan,
+            style = MaterialTheme.typography.bodySmall
+        )
+    }
+}
