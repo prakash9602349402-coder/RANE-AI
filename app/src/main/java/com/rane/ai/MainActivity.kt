@@ -1544,3 +1544,48 @@ private fun RaneAvatar(
         )
     }
 }
+@Composable
+private fun RaneAvatarWavePanel(
+    profile: AvatarProfile,
+    waveSettings: WaveSettings,
+    speaking: Boolean,
+    listening: Boolean,
+    loading: Boolean
+) {
+    val active = speaking || listening || loading
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(
+                RaneCard,
+                RoundedCornerShape(18.dp)
+            )
+            .padding(12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        RaneAvatar(
+            profile = profile,
+            speaking = speaking,
+            listening = listening,
+            modifier = Modifier.padding(8.dp)
+        )
+
+        HorizontalSoundWaves(
+            settings = waveSettings,
+            active = active,
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        Text(
+            text = when {
+                speaking -> "PICASSU बोल रहा है"
+                listening -> "PICASSU आपकी बात सुन रहा है"
+                loading -> "PICASSU जवाब तैयार कर रहा है"
+                else -> "PICASSU तैयार है"
+            },
+            color = RaneCyan,
+            style = MaterialTheme.typography.bodyMedium
+        )
+    }
+}
