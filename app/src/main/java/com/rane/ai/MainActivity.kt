@@ -255,3 +255,168 @@ private fun RaneAIApp() {
             }
         }
     }
+    val permissionLauncher =
+        rememberLauncherForActivityResult(
+            ActivityResultContracts.RequestPermission()
+        ) { granted ->
+            if (granted) {
+                try {
+                    val intent = Intent(
+                        RecognizerIntent.ACTION_RECOGNIZE_SPEECH
+                    ).apply {
+                        putExtra(
+                            RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                            RecognizerIntent.LANGUAGE_MODEL_FREE_FORM
+                        )
+                        putExtra(
+                            RecognizerIntent.EXTRA_LANGUAGE,
+                            "hi-IN"
+                        )
+                    }
+
+                    recognizer?.startListening(intent)
+                    listening = true
+                    status = "सुन रहा हूँ..."
+
+                } catch (_: Exception) {
+                    status = "माइक शुरू नहीं हो पाया"
+                }
+            } else {
+                status = "माइक की अनुमति नहीं मिली"
+            }
+        }
+
+    val photoPicker =
+        rememberLauncherForActivityResult(
+            ActivityResultContracts.GetContent()
+        ) { uri ->
+            attachmentStatus =
+                if (uri != null) {
+                    "फोटो चुनी गई है"
+                } else {
+                    ""
+                }
+        }
+
+    val videoPicker =
+        rememberLauncherForActivityResult(
+            ActivityResultContracts.GetContent()
+        ) { uri ->
+            attachmentStatus =
+                if (uri != null) {
+                    "वीडियो चुना गया है"
+                } else {
+                    ""
+                }
+        }
+
+    val filePicker =
+        rememberLauncherForActivityResult(
+            ActivityResultContracts.GetContent()
+        ) { uri ->
+            attachmentStatus =
+                if (uri != null) {
+                    "फ़ाइल चुनी गई है"
+                } else {
+                    ""
+                }
+        }
+
+    DisposableEffect(context) {
+        val speech =
+            if (SpeechRecognizer.isRecognitionAvailable(context)) {
+                SpeechRecognizer.createSpeechRecognizer(context)
+            } else {
+                null
+            }
+
+        recognizer = speech
+
+        speech?.setRecognitionListener(
+            object : RecognitionListener {
+
+                override fun onReadyForSpeech(params: Bundle?) {
+                    listening = true
+                }
+
+                override fun onBeginningOfSpeech() {
+                    status = "सुन रहा हूँ..."
+                }
+
+                override fun onRmsChanged(rmsdB: Float) {}
+
+                override fun onBufferReceived(buffer: ByteArray?) {}
+
+                override fun onEndOfSpeech() {
+                    listening = false
+                    status = "समझ रहा हूँ..."
+                }
+
+                override fun onError(error: Int) {
+                    listening = false
+                    status = "आवाज़ समझ नहीं आई"
+                }
+
+                override fun onResults(results: Bundle?) {
+                    listening = false
+
+                    val spoken = results
+                        ?.getStringArrayList(
+                            SpeechRecognizer.RESULTS_RECOGNITION
+                        )
+                        ?.firstOrNull()
+
+                    if (!spoken.isNullOrBlank()) {
+                        sendMessage(spoken)
+                    } else {
+                        status = "कुछ सुनाई नहीं दिया"
+                    }
+                }
+
+                override fun onPartialResults(
+                    partialResults: Bundle?
+                ) {}
+
+                override fun onEvent(
+                    eventType: Int,
+                    params: Bundle?
+                ) {}
+            }
+        )
+
+        val engine = TextToSpeech(context) { result ->
+            if (result == TextToSpeech.SUCCESS) {
+                tts?.language = Locale("hi", "IN")
+                tts?.setPitch(avatar.voicePitch)
+                tts?.setSpeechRate(avatar.voiceSpeed)
+            }
+        }
+
+        tts = engine
+
+        engine.setOnUtteranceProgressListener(
+            object : UtteranceProgressListener() {
+
+                override fun onStart(utteranceId: String?) {
+                    speaking = true
+                }
+
+                override fun onDone(utteranceId: String?) {
+                    speaking = false
+                }
+
+                @Deprecated("Deprecated in Java")
+                override fun onError(utteranceId: String?) {
+                    speaking = false
+                }
+            }
+        )
+
+        onDispose {
+            speech?.destroy()
+            engine.stop()
+            engine.shutdown()
+            recognizer = null
+            tts = null
+        }
+    }
