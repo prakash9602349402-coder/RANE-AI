@@ -1021,3 +1021,100 @@ private fun WaveStudio(
         }
     }
 }
+@Composable
+private fun HorizontalSoundWaves(
+    settings: WaveSettings,
+    active: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val transition = rememberInfiniteTransition(
+        label = "RaneWaveAnimation"
+    )
+
+    val phase by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = (2f * Math.PI).toFloat(),
+        animationSpec = infiniteRepeatable(
+            animation = tween(
+                durationMillis = (1800 / settings.speed)
+                    .toInt()
+                    .coerceAtLeast(300),
+                easing = LinearEasing
+            ),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "RaneWavePhase"
+    )
+
+    val waveColor = when (settings.color) {
+        "Purple" -> RanePurple
+        "White" -> Color.White
+        "Green" -> Color.Green
+        else -> RaneCyan
+    }
+
+    Canvas(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(settings.height.dp)
+    ) {
+        if (!settings.enabled) return@Canvas
+
+        val centerY = size.height / 2f
+        val count = 48
+        val gap = size.width / count
+        val maxHeight = size.height * 0.42f
+
+        if (settings.style == "Circle") {
+            val radius = 18.dp.toPx() +
+                if (active) {
+                    abs(sin(phase)) * maxHeight * 0.35f
+                } else {
+                    0f
+                }
+
+            drawCircle(
+                color = waveColor,
+                radius = radius,
+                center = Offset(size.width / 2f, centerY)
+            )
+        } else {
+            for (i in 0 until count) {
+                val progress = i.toFloat() / count
+                val wave = abs(
+                    sin(phase + progress * 12f)
+                )
+
+                val barHeight = if (active) {
+                    maxHeight * (0.15f + wave * 0.85f)
+                } else {
+                    maxHeight * 0.08f
+                }
+
+                val x = gap * i + gap / 2f
+
+                if (settings.style == "Smooth") {
+                    drawLine(
+                        color = waveColor,
+                        start = Offset(x, centerY - barHeight),
+                        end = Offset(x, centerY + barHeight),
+                        strokeWidth = 2.dp.toPx()
+                    )
+                } else if (settings.style == "Pulse") {
+                    drawCircle(
+                        color = waveColor,
+                        radius = (2f + wave * 4f).dp.toPx(),
+                        center = Offset(x, centerY)
+                    )
+                } else {
+                    drawLine(
+                        color = waveColor,
+                        start = Offset(x, centerY - barHeight),
+                        end = Offset(x, centerY + barHeight),
+                        strokeWidth = 4.dp.toPx()
+                    )
+                }
+            }
+        }
+    }
+}
