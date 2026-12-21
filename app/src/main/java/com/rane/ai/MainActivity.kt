@@ -119,3 +119,139 @@ class MainActivity : ComponentActivity() {
         }
     }
 }
+@Composable
+private fun RaneAIApp() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val prefs = remember {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    }
+
+    var screen by remember { mutableStateOf("main") }
+    var avatar by remember { mutableStateOf(AvatarProfile()) }
+    var waves by remember { mutableStateOf(WaveSettings()) }
+
+    val messages = remember {
+        mutableStateListOf<ChatMessage>()
+    }
+
+    val conversations = remember {
+        mutableStateListOf<ConversationItem>()
+    }
+
+    var userId by remember { mutableStateOf("") }
+    var conversationId by remember { mutableStateOf("") }
+    var input by remember { mutableStateOf("") }
+    var loading by remember { mutableStateOf(false) }
+    var listening by remember { mutableStateOf(false) }
+    var speaking by remember { mutableStateOf(false) }
+    var status by remember { mutableStateOf("तैयार हूँ") }
+    var attachmentStatus by remember { mutableStateOf("") }
+
+    var recognizer by remember {
+        mutableStateOf<SpeechRecognizer?>(null)
+    }
+
+    var tts by remember {
+        mutableStateOf<TextToSpeech?>(null)
+    }
+
+    fun stopSpeaking() {
+        tts?.stop()
+        speaking = false
+    }
+
+    fun speakAnswer(raw: String) {
+        val clean = raw
+            .replace(Regex("https?://\\S+"), "")
+            .replace(Regex("[*_`#>]"), "")
+            .replace(Regex("[\\p{So}\\p{Cn}]"), "")
+            .replace(Regex("\\s+"), " ")
+            .trim()
+
+        if (clean.isNotBlank()) {
+            tts?.setPitch(avatar.voicePitch)
+            tts?.setSpeechRate(avatar.voiceSpeed)
+            tts?.speak(
+                clean,
+                TextToSpeech.QUEUE_FLUSH,
+                null,
+                "RANE_REPLY"
+            )
+        }
+    }
+
+    fun saveConversation(id: String) {
+        conversationId = id
+        prefs.edit().putString(CHAT_KEY, id).apply()
+    }
+
+    fun createNewChat() {
+        messages.clear()
+        conversationId = ""
+        prefs.edit().remove(CHAT_KEY).apply()
+        status = "नई बातचीत तैयार है"
+    }
+
+    fun sendMessage(raw: String) {
+        val message = raw.trim()
+
+        if (message.isBlank() || loading) return
+
+        messages.add(
+            ChatMessage(
+                text = message,
+                isUser = true
+            )
+        )
+
+        input = ""
+        loading = true
+        stopSpeaking()
+        status = "PICASSU सोच रहा है..."
+
+        scope.launch {
+            try {
+                if (userId.isBlank()) {
+                    throw Exception("यूज़र अभी तैयार नहीं है")
+                }
+
+                if (conversationId.isBlank()) {
+                    val newId = createRaneConversation(
+                        userId,
+                        message.take(45)
+                    )
+                    saveConversation(newId)
+                }
+
+                val answer = sendRaneMessage(
+                    userId,
+                    conversationId,
+                    message
+                )
+
+                messages.add(
+                    ChatMessage(
+                        text = answer,
+                        isUser = false
+                    )
+                )
+
+                status = "जवाब तैयार है"
+                speakAnswer(answer)
+
+            } catch (e: Exception) {
+                messages.add(
+                    ChatMessage(
+                        text = "त्रुटि: ${e.message ?: "सर्वर से जवाब नहीं मिला"}",
+                        isUser = false
+                    )
+                )
+
+                status = "संदेश भेजने में समस्या हुई"
+
+            } finally {
+                loading = false
+            }
+        }
+    }
