@@ -870,3 +870,154 @@ private fun AvatarStudio(
         }
     }
 }
+@Composable
+private fun StudioOptions(
+    options: List<String>,
+    selected: String,
+    onSelect: (String) -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp)
+    ) {
+        options.chunked(2).forEach { rowOptions ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                rowOptions.forEach { option ->
+                    val active = option == selected
+
+                    OutlinedButton(
+                        onClick = { onSelect(option) },
+                        modifier = Modifier.weight(1f),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            containerColor = if (active) {
+                                RanePurple
+                            } else {
+                                Color.Transparent
+                            },
+                            contentColor = Color.White
+                        )
+                    ) {
+                        Text(option)
+                    }
+                }
+
+                if (rowOptions.size == 1) {
+                    Spacer(modifier = Modifier.weight(1f))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun WaveStudio(
+    settings: WaveSettings,
+    onBack: () -> Unit,
+    onSave: (WaveSettings) -> Unit
+) {
+    var color by remember {
+        mutableStateOf(settings.color)
+    }
+    var style by remember {
+        mutableStateOf(settings.style)
+    }
+    var speed by remember {
+        mutableFloatStateOf(settings.speed)
+    }
+    var height by remember {
+        mutableFloatStateOf(settings.height)
+    }
+    var enabled by remember {
+        mutableStateOf(settings.enabled)
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(RaneBackground)
+            .padding(16.dp)
+    ) {
+        Text(
+            text = "Wave Studio",
+            color = RaneCyan,
+            style = MaterialTheme.typography.headlineSmall
+        )
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Text("वेव का रंग", color = Color.White)
+        StudioOptions(
+            options = listOf("Cyan", "Purple", "White", "Green"),
+            selected = color,
+            onSelect = { color = it }
+        )
+
+        Text("वेव की शैली", color = Color.White)
+        StudioOptions(
+            options = listOf("Smooth", "Bars", "Pulse", "Circle"),
+            selected = style,
+            onSelect = { style = it }
+        )
+
+        Text(
+            text = "गति: ${"%.1f".format(speed)}",
+            color = Color.White
+        )
+        Slider(
+            value = speed,
+            onValueChange = { speed = it },
+            valueRange = 0.2f..3f
+        )
+
+        Text(
+            text = "ऊँचाई: ${"%.0f".format(height)}",
+            color = Color.White
+        )
+        Slider(
+            value = height,
+            onValueChange = { height = it },
+            valueRange = 60f..240f
+        )
+
+        Row(
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Checkbox(
+                checked = enabled,
+                onCheckedChange = { enabled = it }
+            )
+            Text("वेव चालू रखें", color = Color.White)
+        }
+
+        Spacer(modifier = Modifier.weight(1f))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            OutlinedButton(onClick = onBack) {
+                Text("वापस")
+            }
+
+            Button(
+                onClick = {
+                    onSave(
+                        settings.copy(
+                            color = color,
+                            style = style,
+                            speed = speed,
+                            height = height,
+                            enabled = enabled
+                        )
+                    )
+                }
+            ) {
+                Text("सेव करें")
+            }
+        }
+    }
+}
