@@ -1658,3 +1658,46 @@ private fun RaneStatusPanel(
         }
     }
 }
+private suspend fun checkRaneServer(): String {
+    return try {
+        val result = raneApiRequest(
+            path = "/status"
+        )
+
+        val success = result.optBoolean(
+            "success",
+            false
+        )
+
+        val database = result.optString(
+            "database",
+            "unknown"
+        )
+
+        if (success && database == "connected") {
+            "R@NE AI सर्वर और डेटाबेस जुड़े हुए हैं।"
+        } else {
+            "सर्वर मिला, लेकिन डेटाबेस की स्थिति जाँचें।"
+        }
+    } catch (e: Exception) {
+        "सर्वर कनेक्शन असफल: ${
+            e.message ?: "अज्ञात त्रुटि"
+        }"
+    }
+}
+
+private fun validateRaneMessage(
+    message: String
+): String? {
+    val cleaned = message.trim()
+
+    return when {
+        cleaned.isEmpty() ->
+            "कृपया पहले संदेश लिखें।"
+
+        cleaned.length > 12000 ->
+            "संदेश बहुत लंबा है।"
+
+        else -> null
+    }
+}
