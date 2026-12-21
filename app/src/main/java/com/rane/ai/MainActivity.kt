@@ -1603,3 +1603,58 @@ private fun cleanTextForSpeech(text: String): String {
         .replace(Regex("\\s+"), " ")
         .trim()
 }
+@Composable
+private fun RaneStatusPanel(
+    status: String,
+    listening: Boolean,
+    speaking: Boolean,
+    loading: Boolean
+) {
+    val indicatorColor = when {
+        speaking -> RaneCyan
+        listening -> RanePurple
+        loading -> Color.Yellow
+        else -> Color.Gray
+    }
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(
+                RaneCard,
+                RoundedCornerShape(12.dp)
+            )
+            .padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(10.dp)
+                .background(
+                    indicatorColor,
+                    CircleShape
+                )
+        )
+
+        Spacer(modifier = Modifier.width(10.dp))
+
+        Column {
+            Text(
+                text = when {
+                    speaking -> "PICASSU बोल रहा है"
+                    listening -> "PICASSU सुन रहा है"
+                    loading -> "जवाब तैयार हो रहा है"
+                    else -> "PICASSU तैयार है"
+                },
+                color = Color.White,
+                style = MaterialTheme.typography.titleSmall
+            )
+
+            Text(
+                text = status,
+                color = Color.LightGray,
+                style = MaterialTheme.typography.bodySmall
+            )
+        }
+    }
+}
