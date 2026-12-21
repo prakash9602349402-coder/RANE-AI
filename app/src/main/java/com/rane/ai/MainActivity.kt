@@ -730,3 +730,143 @@ private fun MainScreen(
         }
     }
 }
+@Composable
+private fun AvatarStudio(
+    profile: AvatarProfile,
+    onBack: () -> Unit,
+    onSave: (AvatarProfile) -> Unit
+) {
+    var name by remember { mutableStateOf(profile.name) }
+    var type by remember { mutableStateOf(profile.type) }
+    var gender by remember { mutableStateOf(profile.gender) }
+    var age by remember { mutableStateOf(profile.age) }
+    var personality by remember {
+        mutableStateOf(profile.personality)
+    }
+    var language by remember {
+        mutableStateOf(profile.language)
+    }
+    var pitch by remember { mutableFloatStateOf(profile.pitch) }
+    var speed by remember { mutableFloatStateOf(profile.speed) }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(RaneBackground)
+            .padding(16.dp)
+    ) {
+        Text(
+            text = "Avatar Studio",
+            color = RaneCyan,
+            style = MaterialTheme.typography.headlineSmall
+        )
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        OutlinedTextField(
+            value = name,
+            onValueChange = { name = it },
+            label = { Text("अवतार का नाम") },
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Text("अवतार का प्रकार", color = Color.White)
+        StudioOptions(
+            options = listOf("Robot", "Human", "Hybrid", "Cartoon"),
+            selected = type,
+            onSelect = { type = it }
+        )
+
+        Text("लिंग", color = Color.White)
+        StudioOptions(
+            options = listOf("Male", "Female"),
+            selected = gender,
+            onSelect = { gender = it }
+        )
+
+        Text("आयु वर्ग", color = Color.White)
+        StudioOptions(
+            options = listOf("Child", "Young Adult", "Elderly"),
+            selected = age,
+            onSelect = { age = it }
+        )
+
+        Text("व्यक्तित्व", color = Color.White)
+        StudioOptions(
+            options = listOf(
+                "Serious",
+                "Friendly",
+                "Calm",
+                "Professional"
+            ),
+            selected = personality,
+            onSelect = { personality = it }
+        )
+
+        Text("भाषा", color = Color.White)
+        StudioOptions(
+            options = listOf(
+                "Hindi",
+                "English",
+                "Marwari",
+                "Rajasthani"
+            ),
+            selected = language,
+            onSelect = { language = it }
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Text(
+            text = "आवाज़ की पिच: ${"%.2f".format(pitch)}",
+            color = Color.White
+        )
+        Slider(
+            value = pitch,
+            onValueChange = { pitch = it },
+            valueRange = 0.5f..1.5f
+        )
+
+        Text(
+            text = "बोलने की गति: ${"%.2f".format(speed)}",
+            color = Color.White
+        )
+        Slider(
+            value = speed,
+            onValueChange = { speed = it },
+            valueRange = 0.5f..1.5f
+        )
+
+        Spacer(modifier = Modifier.weight(1f))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            OutlinedButton(onClick = onBack) {
+                Text("वापस")
+            }
+
+            Button(
+                onClick = {
+                    onSave(
+                        profile.copy(
+                            name = name,
+                            type = type,
+                            gender = gender,
+                            age = age,
+                            personality = personality,
+                            language = language,
+                            pitch = pitch,
+                            speed = speed
+                        )
+                    )
+                }
+            ) {
+                Text("सेव करें")
+            }
+        }
+    }
+}
