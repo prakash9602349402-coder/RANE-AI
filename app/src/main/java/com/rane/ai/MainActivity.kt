@@ -300,3 +300,325 @@ fun RaneAIApp() {
         }
     }
 }
+@Composable
+fun RaneMainContent(
+    context: Context,
+    scope: CoroutineScope,
+    currentScreen: RaneScreen,
+    onScreenChange: (RaneScreen) -> Unit,
+    userId: String,
+    onUserIdChange: (String) -> Unit,
+    conversationId: String,
+    onConversationIdChange: (String) -> Unit,
+    messages: MutableList<RaneMessage>,
+    inputText: String,
+    onInputChange: (String) -> Unit,
+    loading: Boolean,
+    onLoadingChange: (Boolean) -> Unit,
+    status: String,
+    onStatusChange: (String) -> Unit,
+    avatarProfile: AvatarProfile,
+    onAvatarChange: (AvatarProfile) -> Unit,
+    waveSettings: WaveSettings,
+    onWaveSettingsChange: (WaveSettings) -> Unit,
+    isListening: Boolean,
+    onListeningChange: (Boolean) -> Unit,
+    isSpeaking: Boolean,
+    onSpeakingChange: (Boolean) -> Unit,
+    voiceEnabled: Boolean,
+    onVoiceEnabledChange: (Boolean) -> Unit,
+    showAttachmentMenu: Boolean,
+    onAttachmentMenuChange: (Boolean) -> Unit,
+    selectedFileUri: Uri?,
+    onFileSelected: (Uri?) -> Unit,
+    recognizer: SpeechRecognizer?,
+    onRecognizerChange: (SpeechRecognizer?) -> Unit,
+    speechText: String,
+    onSpeechTextChange: (String) -> Unit,
+    tts: TextToSpeech?,
+    onTtsChange: (TextToSpeech?) -> Unit,
+    ttsReady: Boolean,
+    onTtsReadyChange: (Boolean) -> Unit,
+    history: List<RaneConversation>,
+    onHistoryChange: (List<RaneConversation>) -> Unit,
+    lazyListState: LazyListState
+) {
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(RaneBackground)
+    ) {
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(RaneCard)
+                .padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+
+            Text(
+                text = "R@NE AI",
+                color = RaneCyan,
+                fontSize = 22.sp,
+                fontWeight = FontWeight.Bold
+            )
+
+            Spacer(modifier = Modifier.weight(1f))
+
+            IconButton(
+                onClick = {
+                    onScreenChange(RaneScreen.HISTORY_STUDIO)
+                }
+            ) {
+                Text("📚", fontSize = 22.sp)
+            }
+
+            IconButton(
+                onClick = {
+                    onScreenChange(RaneScreen.AVATAR_STUDIO)
+                }
+            ) {
+                Text("🤖", fontSize = 22.sp)
+            }
+
+            IconButton(
+                onClick = {
+                    onScreenChange(RaneScreen.WAVE_STUDIO)
+                }
+            ) {
+                Text("〰️", fontSize = 22.sp)
+            }
+        }
+
+        when (currentScreen) {
+
+            RaneScreen.CHAT -> {
+
+                Column(
+                    modifier = Modifier.weight(1f)
+                ) {
+
+                    HorizontalSoundWaves(
+                        settings = waveSettings,
+                        active = isListening || isSpeaking || loading,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(180.dp)
+                    )
+
+                    LazyColumn(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp),
+                        state = lazyListState,
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        items(
+                            items = messages,
+                            key = { it.timestamp }
+                        ) { message ->
+                            RaneMessageItem(message)
+                        }
+                    }
+
+                    Text(
+                        text = status,
+                        color = RaneCyan,
+                        fontSize = 12.sp,
+                        modifier = Modifier.padding(10.dp)
+                    )
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+
+                        Box {
+
+                            IconButton(
+                                onClick = {
+                                    onAttachmentMenuChange(
+                                        !showAttachmentMenu
+                                    )
+                                }
+                            ) {
+                                Text("➕", fontSize = 24.sp)
+                            }
+
+                            DropdownMenu(
+                                expanded = showAttachmentMenu,
+                                onDismissRequest = {
+                                    onAttachmentMenuChange(false)
+                                }
+                            ) {
+                                DropdownMenuItem(
+                                    text = { Text("📷 फोटो") },
+                                    onClick = {
+                                        onAttachmentMenuChange(false)
+                                    }
+                                )
+
+                                DropdownMenuItem(
+                                    text = { Text("🖼️ गैलरी") },
+                                    onClick = {
+                                        onAttachmentMenuChange(false)
+                                    }
+                                )
+
+                                DropdownMenuItem(
+                                    text = { Text("🎬 वीडियो") },
+                                    onClick = {
+                                        onAttachmentMenuChange(false)
+                                    }
+                                )
+
+                                DropdownMenuItem(
+                                    text = { Text("📎 फाइल") },
+                                    onClick = {
+                                        onAttachmentMenuChange(false)
+                                    }
+                                )
+                            }
+                        }
+
+                        OutlinedTextField(
+                            value = inputText,
+                            onValueChange = onInputChange,
+                            modifier = Modifier.weight(1f),
+                            placeholder = {
+                                Text("अपना संदेश लिखें...")
+                            },
+                            maxLines = 4
+                        )
+
+                        Spacer(
+                            modifier = Modifier.width(8.dp)
+                        )
+
+                        IconButton(
+                            onClick = {
+                                if (!isListening) {
+                                    onStatusChange(
+                                        "माइक तैयार हो रहा है..."
+                                    )
+                                }
+                            }
+                        ) {
+                            Text("🎤", fontSize = 23.sp)
+                        }
+
+                        Button(
+                            onClick = {
+                                val text = inputText.trim()
+
+                                if (
+                                    text.isNotEmpty() &&
+                                    !loading &&
+                                    userId.isNotBlank() &&
+                                    conversationId.isNotBlank()
+                                ) {
+                                    onLoadingChange(true)
+
+                                    messages.add(
+                                        RaneMessage(
+                                            role = "user",
+                                            content = text
+                                        )
+                                    )
+
+                                    onInputChange("")
+
+                                    scope.launch {
+                                        onStatusChange(
+                                            "R@NE AI जवाब तैयार कर रहा है..."
+                                        )
+
+                                        try {
+                                            val reply = requestRaneAI(
+                                                userId = userId,
+                                                conversationId = conversationId,
+                                                message = text
+                                            )
+
+                                            messages.add(
+                                                RaneMessage(
+                                                    role = "assistant",
+                                                    content = reply
+                                                )
+                                            )
+
+                                            onStatusChange(
+                                                "R@NE AI तैयार है"
+                                            )
+
+                                        } catch (e: Exception) {
+                                            onStatusChange(
+                                                "जवाब प्राप्त नहीं हुआ: ${
+                                                    e.message ?: "नेटवर्क समस्या"
+                                                }"
+                                            )
+                                        } finally {
+                                            onLoadingChange(false)
+                                        }
+                                    }
+                                } else if (
+                                    userId.isBlank() ||
+                                    conversationId.isBlank()
+                                ) {
+                                    onStatusChange(
+                                        "चैट तैयार हो रही है, कृपया प्रतीक्षा करें।"
+                                    )
+                                }
+                            },
+                            enabled = inputText.isNotBlank() && !loading
+                        ) {
+                            Text("भेजें")
+                        }
+                    }
+                }
+            }
+
+            RaneScreen.AVATAR_STUDIO -> {
+                AvatarStudio(
+                    profile = avatarProfile,
+                    onProfileChange = onAvatarChange,
+                    onBack = {
+                        onScreenChange(RaneScreen.CHAT)
+                    }
+                )
+            }
+
+            RaneScreen.WAVE_STUDIO -> {
+                WaveStudio(
+                    settings = waveSettings,
+                    onSettingsChange = onWaveSettingsChange,
+                    onBack = {
+                        onScreenChange(RaneScreen.CHAT)
+                    }
+                )
+            }
+
+            RaneScreen.HISTORY_STUDIO -> {
+                HistoryStudio(
+                    history = history,
+                    onBack = {
+                        onScreenChange(RaneScreen.CHAT)
+                    }
+                )
+            }
+        }
+    }
+
+    LaunchedEffect(messages.size) {
+        if (messages.isNotEmpty()) {
+            lazyListState.animateScrollToItem(
+                messages.lastIndex
+            )
+        }
+    }
+}
