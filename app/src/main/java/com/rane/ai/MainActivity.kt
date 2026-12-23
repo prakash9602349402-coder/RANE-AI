@@ -1,4 +1,3 @@
-
 package com.rane.ai
 
 import android.Manifest
@@ -116,6 +115,213 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             RaneAIApp()
+        }
+    }
+}
+@Composable
+fun RaneAIApp() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    val prefs = remember {
+        context.getSharedPreferences(
+            "rane_ai_preferences",
+            Context.MODE_PRIVATE
+        )
+    }
+
+    var userId by remember {
+        mutableStateOf(
+            prefs.getString(USER_KEY, "") ?: ""
+        )
+    }
+
+    var conversationId by remember {
+        mutableStateOf(
+            prefs.getString(CHAT_KEY, "") ?: ""
+        )
+    }
+
+    var status by remember {
+        mutableStateOf("R@NE AI शुरू हो रहा है...")
+    }
+
+    var screen by remember {
+        mutableStateOf("chat")
+    }
+
+    var avatar by remember {
+        mutableStateOf(AvatarProfile())
+    }
+
+    var waveSettings by remember {
+        mutableStateOf(WaveSettings())
+    }
+
+    var listening by remember {
+        mutableStateOf(false)
+    }
+
+    var speaking by remember {
+        mutableStateOf(false)
+    }
+
+    var loading by remember {
+        mutableStateOf(false)
+    }
+
+    var inputText by remember {
+        mutableStateOf("")
+    }
+
+    val messages = remember {
+        mutableStateListOf<RaneMessage>()
+    }
+
+    val conversations = remember {
+        mutableStateListOf<RaneConversation>()
+    }
+
+    MaterialTheme(
+        colorScheme = darkColorScheme(
+            primary = RanePurple,
+            secondary = RaneCyan,
+            background = RaneBackground,
+            surface = RaneCard
+        )
+    ) {
+        Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = RaneBackground
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(12.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "R@NE AI",
+                        color = RaneCyan,
+                        fontSize = 24.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+
+                    Spacer(
+                        modifier = Modifier.weight(1f)
+                    )
+
+                    Text(
+                        text = avatar.name,
+                        color = Color.White,
+                        fontSize = 16.sp
+                    )
+                }
+
+                Spacer(
+                    modifier = Modifier.height(6.dp)
+                )
+
+                Text(
+                    text = status,
+                    color = Color.LightGray,
+                    fontSize = 12.sp
+                )
+
+                Spacer(
+                    modifier = Modifier.height(12.dp)
+                )
+
+                LazyColumn(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                    verticalArrangement =
+                        Arrangement.spacedBy(8.dp)
+                ) {
+                    items(
+                        items = messages,
+                        key = { it.id }
+                    ) { message ->
+                        RaneMessageItem(message)
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    OutlinedTextField(
+                        value = inputText,
+                        onValueChange = {
+                            inputText = it
+                        },
+                        modifier = Modifier.weight(1f),
+                        placeholder = {
+                            Text("अपना संदेश लिखें...")
+                        },
+                        maxLines = 4
+                    )
+
+                    Spacer(
+                        modifier = Modifier.width(8.dp)
+                    )
+
+                    Button(
+                        onClick = {
+                            val text = inputText.trim()
+
+                            if (text.isNotEmpty() && !loading) {
+                                messages.add(
+                                    RaneMessage(
+                                        role = "user",
+                                        content = text
+                                    )
+                                )
+                                inputText = ""
+                                status = "संदेश तैयार है"
+                            }
+                        },
+                        enabled = inputText.isNotBlank() && !loading
+                    ) {
+                        Text("भेजें")
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun RaneMessageItem(message: RaneMessage) {
+    val isUser = message.role == "user"
+
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = if (isUser) {
+            Arrangement.End
+        } else {
+            Arrangement.Start
+        }
+    ) {
+        Surface(
+            color = if (isUser) {
+                RanePurple
+            } else {
+                RaneCard
+            },
+            shape = RoundedCornerShape(16.dp),
+            modifier = Modifier.widthIn(max = 300.dp)
+        ) {
+            Text(
+                text = message.content,
+                color = Color.White,
+                modifier = Modifier.padding(12.dp),
+                fontSize = 15.sp
+            )
         }
     }
 }
