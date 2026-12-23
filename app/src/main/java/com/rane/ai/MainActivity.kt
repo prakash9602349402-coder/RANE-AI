@@ -1946,3 +1946,71 @@ suspend fun requestRaneAI(
         }
     }
 }
+fun cleanRaneSpeechText(text: String): String {
+    return text
+        .replace(Regex("[\\p{So}\\p{Cn}]"), " ")
+        .replace(Regex("[*_#`~]"), " ")
+        .replace(Regex("\\s+"), " ")
+        .trim()
+}
+
+fun createRaneConversationTitle(
+    message: String
+): String {
+    val cleanTitle = message
+        .replace(Regex("\\s+"), " ")
+        .trim()
+
+    return if (cleanTitle.length > 35) {
+        cleanTitle.take(35) + "..."
+    } else {
+        cleanTitle.ifBlank { "New Conversation" }
+    }
+}
+
+fun createRaneUserId(): String {
+    return "user_" + UUID.randomUUID().toString()
+}
+
+fun createRaneConversationId(): String {
+    return "chat_" + UUID.randomUUID().toString()
+}
+
+fun formatRaneTimestamp(
+    timestamp: Long
+): String {
+    return SimpleDateFormat(
+        "dd MMM yyyy, hh:mm a",
+        Locale.getDefault()
+    ).format(Date(timestamp))
+}
+
+fun getRaneFileName(
+    context: Context,
+    uri: Uri
+): String {
+    var fileName = "Selected File"
+
+    val cursor = context.contentResolver.query(
+        uri,
+        null,
+        null,
+        null,
+        null
+    )
+
+    cursor?.use {
+        if (it.moveToFirst()) {
+            val nameIndex = it.getColumnIndex(
+                OpenableColumns.DISPLAY_NAME
+            )
+
+            if (nameIndex >= 0) {
+                fileName = it.getString(nameIndex)
+                    ?: fileName
+            }
+        }
+    }
+
+    return fileName
+}
