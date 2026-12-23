@@ -1254,3 +1254,292 @@ fun RaneOptionSelector(
         }
     }
 }
+@Composable
+fun WaveStudio(
+    settings: WaveSettings,
+    onSettingsChange: (WaveSettings) -> Unit,
+    onBack: () -> Unit
+) {
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(RaneBackground)
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+
+            TextButton(onClick = onBack) {
+                Text("← वापस")
+            }
+
+            Spacer(modifier = Modifier.weight(1f))
+
+            Text(
+                "WAVE STUDIO",
+                color = RaneCyan,
+                fontWeight = FontWeight.Bold
+            )
+        }
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        HorizontalSoundWaves(
+            settings = settings,
+            active = true,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(220.dp)
+        )
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+
+            Text(
+                "Animated Waves",
+                color = Color.White
+            )
+
+            Spacer(modifier = Modifier.weight(1f))
+
+            Switch(
+                checked = settings.enabled,
+                onCheckedChange = {
+                    onSettingsChange(
+                        settings.copy(enabled = it)
+                    )
+                }
+            )
+        }
+
+        Text(
+            "Wave Speed",
+            color = RaneCyan
+        )
+
+        Slider(
+            value = settings.speed,
+            onValueChange = {
+                onSettingsChange(
+                    settings.copy(speed = it)
+                )
+            },
+            valueRange = 0.2f..3f
+        )
+
+        Text(
+            "Wave Intensity",
+            color = RaneCyan
+        )
+
+        Slider(
+            value = settings.intensity,
+            onValueChange = {
+                onSettingsChange(
+                    settings.copy(intensity = it)
+                )
+            },
+            valueRange = 0.2f..2f
+        )
+
+        Text(
+            "Wave Height",
+            color = RaneCyan
+        )
+
+        Slider(
+            value = settings.height,
+            onValueChange = {
+                onSettingsChange(
+                    settings.copy(height = it)
+                )
+            },
+            valueRange = 100f..300f
+        )
+
+        Text(
+            "Wave Colors",
+            color = RaneCyan
+        )
+
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+
+            listOf(
+                Color(0xFF35D6E8),
+                Color(0xFF6745AC),
+                Color(0xFF00E676),
+                Color(0xFFFF9800),
+                Color(0xFFFF4081),
+                Color.White
+            ).forEach { color ->
+
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(CircleShape)
+                        .background(color)
+                        .border(
+                            width = if (settings.color == color) 3.dp else 1.dp,
+                            color = Color.White,
+                            shape = CircleShape
+                        )
+                        .clickable {
+                            onSettingsChange(
+                                settings.copy(color = color)
+                            )
+                        }
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Text(
+            "Secondary Color",
+            color = RaneCyan
+        )
+
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+
+            listOf(
+                Color(0xFF6745AC),
+                Color(0xFF35D6E8),
+                Color(0xFFFF4081),
+                Color(0xFFFFC107),
+                Color(0xFF00E676)
+            ).forEach { color ->
+
+                Box(
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clip(CircleShape)
+                        .background(color)
+                        .border(
+                            width = if (
+                                settings.secondaryColor == color
+                            ) 3.dp else 1.dp,
+                            color = Color.White,
+                            shape = CircleShape
+                        )
+                        .clickable {
+                            onSettingsChange(
+                                settings.copy(
+                                    secondaryColor = color
+                                )
+                            )
+                        }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun HorizontalSoundWaves(
+    settings: WaveSettings,
+    active: Boolean,
+    modifier: Modifier = Modifier.height(220.dp)
+) {
+
+    val infiniteTransition = rememberInfiniteTransition(
+        label = "RaneWaveAnimation"
+    )
+
+    val phase by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = (2f * Math.PI).toFloat(),
+        animationSpec = infiniteRepeatable(
+            animation = tween(
+                durationMillis = (2500 / settings.speed)
+                    .toInt()
+                    .coerceAtLeast(300),
+                easing = LinearEasing
+            )
+        ),
+        label = "RaneWavePhase"
+    )
+
+    Canvas(
+        modifier = modifier
+    ) {
+
+        if (!settings.enabled) {
+            return@Canvas
+        }
+
+        val centerY = size.height / 2f
+        val width = size.width
+
+        val amplitude = if (active) {
+            35f * settings.intensity
+        } else {
+            8f
+        }
+
+        val colors = listOf(
+            settings.color,
+            settings.secondaryColor,
+            settings.color.copy(alpha = 0.55f)
+        )
+
+        colors.forEachIndexed { index, color ->
+
+            val path = Path()
+
+            val offset = index * 1.2f
+
+            for (x in 0..width.toInt() step 3) {
+
+                val normalizedX = x / width
+
+                val envelope = kotlin.math.sin(
+                    normalizedX * Math.PI
+                ).toFloat()
+
+                val wave = kotlin.math.sin(
+                    normalizedX * 12.0 +
+                        phase +
+                        offset
+                ).toFloat()
+
+                val secondaryWave = kotlin.math.sin(
+                    normalizedX * 24.0 -
+                        phase * 0.6f
+                ).toFloat()
+
+                val y = centerY +
+                    (wave * 0.75f + secondaryWave * 0.25f) *
+                    amplitude *
+                    envelope
+
+                if (x == 0) {
+                    path.moveTo(x.toFloat(), y)
+                } else {
+                    path.lineTo(x.toFloat(), y)
+                }
+            }
+
+            drawPath(
+                path = path,
+                color = color,
+                style = androidx.compose.ui.graphics.drawscope.Stroke(
+                    width = 2.5f + index
+                )
+            )
+        }
+    }
+}
