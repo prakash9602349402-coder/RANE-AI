@@ -148,4 +148,204 @@ private fun RaneAIApp() {
     var conversationId by remember { mutableStateOf("") }
     var input by remember { mutableStateOf("") }
     var loading by remember { mutableStateOf(false) }
+        var listening by remember { mutableStateOf(false) }
+    var speaking by remember { mutableStateOf(false) }
+    var status by remember { mutableStateOf("तैयार हूँ") }
+    var attachmentStatus by remember { mutableStateOf("") }
+
+    var recognizer by remember {
+        mutableStateOf<SpeechRecognizer?>(null)
+    }
+
+    var tts by remember {
+        mutableStateOf<TextToSpeech?>(null)
+    }
+
+    fun stopSpeaking() {
+        tts?.stop()
+        speaking = false
+    }
+
+    fun speakAnswer(raw: String) {
+        val clean = raw
+            .replace(Regex("https?://\\S+"), "")
+            .replace(Regex("[*_`#>]"), "")
+            .replace(Regex("[\\p{So}\\p{Cn}]"), "")
+            .replace(Regex("\\s+"), " ")
+            .trim()
+
+        if (clean.isNotBlank()) {
+            tts?.setPitch(avatar.voicePitch)
+            tts?.setSpeechRate(avatar.voiceSpeed)
+            tts?.speak(
+                clean,
+                TextToSpeech.QUEUE_FLUSH,
+                null,
+                "RANE_REPLY"
+            )
+        }
+    }
+
+    fun saveConversation(id: String) {
+        conversationId = id
+        prefs.edit().putString(CHAT_KEY, id).apply()
+    }
+
+    fun createNewChat() {
+        messages.clear()
+        conversationId = ""
+        prefs.edit().remove(CHAT_KEY).apply()
+        status = "नई बातचीत तैयार है"
+    }
+
+    fun sendMessage(raw: String) {
+        val message = raw.trim()
+
+        if (message.isBlank() || loading) return
+
+        messages.add(
+            ChatMessage(
+                text = message,
+                isUser = true
+            )
+        )
+
+        input = ""
+        loading = true
+        stopSpeaking()
+        status = "PICASSU सोच रहा है..."
+
+        scope.launch {
+            try {
+                if (userId.isBlank()) {
+                    throw Exception("यूज़र अभी तैयार नहीं है")
+                }
+
+                if (conversationId.isBlank()) {
+                    val newId = createRaneConversation(
+                        userId,
+                        message.take(45)
+                    )
+                    saveConversation(newId)
+                }
+
+                val answer = sendRaneMessage(
+                    userId,
+                    conversationId,
+                    message
+                )
+
+                messages.add(
+                    ChatMessage(
+                        text = answer,
+                        isUser = false
+                    )
+                )
+
+                status = "जवाब तैयार है"
+                speakAnswer(answer)
+
+            } catch (e: Exception) {
+                messages.add(
+                    ChatMessage(
+                        text = "त्रुटि: ${e.message ?: "सर्वर से जवाब नहीं मिला"}",
+                        isUser = false
+                    )
+                )
+
+                status = "संदेश भेजने में समस्या हुई"
+
+            } finally {
+                loading = false
+            }
+        }
+    }
+    val permissionLauncher =
+        rememberLauncherForActivityResult(
+            ActivityResultContracts.RequestPermission()
+        ) { granted ->
+            if (granted) {
+                try {
+                    val intent = Intent(
+                        RecognizerIntent.ACTION_RECOGNIZE_SPEECH
+                    ).apply {
+                        putExtra(
+                            RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                            RecognizerIntent.LANGUAGE_MODEL_FREE_FORM
+                        )
+                        putExtra(
+                            RecognizerIntent.EXTRA_LANGUAGE,
+                            "hi-IN"
+                        )
+                    }
+
+                    recognizer?.startListening(intent)
+                    listening = true
+                    status = "सुन रहा हूँ..."
+
+                } catch (_: Exception) {
+                    status = "माइक शुरू नहीं हो पाया"
+                }
+            } else {
+                status = "माइक की अनुमति नहीं मिली"
+            }
+        }
+
+    val photoPicker =
+        rememberLauncherForActivityResult(
+            ActivityResultContracts.GetContent()
+        ) { uri ->
+            attachmentStatus =
+                if (uri != null) {
+                    "फोटो चुनी गई है"
+                } else {
+                    ""
+                }
+        }
+
+    val videoPicker =
+        rememberLauncherForActivityResult(
+            ActivityResultContracts.GetContent()
+        ) { uri ->
+            attachmentStatus =
+                if (uri != null) {
+                    "वीडियो चुना गया है"
+                } else {
+                    ""
+                }
+        }
+
+    val filePicker =
+        rememberLauncherForActivityResult(
+            ActivityResultContracts.GetContent()
+        ) { uri ->
+            attachmentStatus =
+                if (uri != null) {
+                    "फाइल चुनी गई है"
+                } else {
+                    ""
+                }
+        }
+
+    LaunchedEffect(Unit) {
+        userId = prefs.getString(USER_KEY, null)
+            ?: UUID.randomUUID().toString().also {
+                prefs.edit().putString(USER_KEY, it).apply()
+            }
+
+        conversationId = prefs.getString(CHAT_KEY, "") ?: ""
+
+        status = "R@NE AI तैयार है"
+
+        try {
+            val response = withContext(Dispatchers.IO) {
+                apiGet("$API_BASE/status")
+            }
+            if (response.optBoolean("success")) {
+                status = "R@NE AI ऑनलाइन है"
+            }
+        } catch (_: Exception) {
+            status = "ऑफलाइन मोड"
+        }
+    }
     
