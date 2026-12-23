@@ -1543,3 +1543,197 @@ fun HorizontalSoundWaves(
         }
     }
 }
+@Composable
+fun HistoryStudio(
+    history: List<RaneConversation>,
+    onBack: () -> Unit,
+    onHistoryChange: (List<RaneConversation>) -> Unit = {},
+    onConversationSelect: (String) -> Unit = {}
+) {
+
+    var showDeleteDialog by remember {
+        mutableStateOf(false)
+    }
+
+    var selectedConversation by remember {
+        mutableStateOf<RaneConversation?>(null)
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(RaneBackground)
+            .padding(16.dp)
+    ) {
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+
+            TextButton(onClick = onBack) {
+                Text("← वापस")
+            }
+
+            Spacer(modifier = Modifier.weight(1f))
+
+            Text(
+                "HISTORY STUDIO",
+                color = RaneCyan,
+                fontWeight = FontWeight.Bold
+            )
+        }
+
+        Spacer(modifier = Modifier.height(20.dp))
+
+        Text(
+            "आपकी पुरानी बातचीत",
+            color = Color.White,
+            fontSize = 20.sp,
+            fontWeight = FontWeight.Bold
+        )
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        if (history.isEmpty()) {
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                contentAlignment = Alignment.Center
+            ) {
+
+                Text(
+                    "अभी कोई पुरानी बातचीत उपलब्ध नहीं है।",
+                    color = Color.Gray
+                )
+            }
+
+        } else {
+
+            LazyColumn(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+
+                items(
+                    items = history,
+                    key = { it.id }
+                ) { conversation ->
+
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                selectedConversation = conversation
+                                onConversationSelect(conversation.id)
+                            },
+                        colors = CardDefaults.cardColors(
+                            containerColor = RaneCard
+                        )
+                    ) {
+
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(14.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+
+                            Column(
+                                modifier = Modifier.weight(1f)
+                            ) {
+
+                                Text(
+                                    conversation.title,
+                                    color = Color.White,
+                                    fontWeight = FontWeight.Bold
+                                )
+
+                                Text(
+                                    "ID: ${conversation.id}",
+                                    color = Color.Gray,
+                                    fontSize = 11.sp
+                                )
+                            }
+
+                            IconButton(
+                                onClick = {
+                                    selectedConversation = conversation
+                                    showDeleteDialog = true
+                                }
+                            ) {
+                                Text("🗑️")
+                            }
+                        }
+                    }
+                }
+            }
+
+            OutlinedButton(
+                onClick = {
+                    showDeleteDialog = true
+                    selectedConversation = null
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("सभी History हटाएँ")
+            }
+        }
+    }
+
+    if (showDeleteDialog) {
+
+        AlertDialog(
+            onDismissRequest = {
+                showDeleteDialog = false
+            },
+            title = {
+                Text("History हटाएँ?")
+            },
+            text = {
+                Text(
+                    if (selectedConversation == null) {
+                        "क्या आप पूरी बातचीत सूची हटाना चाहते हैं?"
+                    } else {
+                        "क्या आप यह बातचीत हटाना चाहते हैं?"
+                    }
+                )
+            },
+            confirmButton = {
+
+                TextButton(
+                    onClick = {
+
+                        val updatedHistory =
+                            if (selectedConversation == null) {
+                                emptyList()
+                            } else {
+                                history.filter {
+                                    it.id != selectedConversation?.id
+                                }
+                            }
+
+                        onHistoryChange(updatedHistory)
+
+                        selectedConversation = null
+                        showDeleteDialog = false
+                    }
+                ) {
+                    Text("हटाएँ")
+                }
+            },
+            dismissButton = {
+
+                TextButton(
+                    onClick = {
+                        showDeleteDialog = false
+                    }
+                ) {
+                    Text("रद्द करें")
+                }
+            }
+        )
+    }
+}
