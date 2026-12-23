@@ -969,3 +969,288 @@ fun speakRaneAI(
         "RANE_AI_RESPONSE"
     )
 }
+data class BuiltInAvatar(
+    val name: String,
+    val type: String,
+    val gender: String,
+    val ageGroup: String,
+    val emoji: String
+)
+
+val builtInAvatars = listOf(
+
+    BuiltInAvatar("PICASSU", "Robot", "Male", "Young Adult", "🤖"),
+    BuiltInAvatar("ROBO-X", "Robot", "Male", "Child", "🦾"),
+    BuiltInAvatar("ROBO-GIRL", "Robot", "Female", "Young Adult", "🤖"),
+    BuiltInAvatar("ROBO-ELDER", "Robot", "Male", "Elderly", "🧓"),
+
+    BuiltInAvatar("HUMAN-1", "Human", "Male", "Young Adult", "👨"),
+    BuiltInAvatar("HUMAN-2", "Human", "Female", "Young Adult", "👩"),
+    BuiltInAvatar("HUMAN-3", "Human", "Male", "Child", "👦"),
+    BuiltInAvatar("HUMAN-4", "Human", "Female", "Child", "👧"),
+    BuiltInAvatar("HUMAN-5", "Human", "Male", "Elderly", "👴"),
+    BuiltInAvatar("HUMAN-6", "Human", "Female", "Elderly", "👵"),
+
+    BuiltInAvatar("HYBRID-1", "Hybrid", "Male", "Young Adult", "🧑‍🚀"),
+    BuiltInAvatar("HYBRID-2", "Hybrid", "Female", "Young Adult", "👩‍🚀"),
+    BuiltInAvatar("HYBRID-3", "Hybrid", "Male", "Child", "🤖"),
+    BuiltInAvatar("HYBRID-4", "Hybrid", "Female", "Child", "🤖"),
+    BuiltInAvatar("HYBRID-5", "Hybrid", "Male", "Elderly", "🧔"),
+    BuiltInAvatar("HYBRID-6", "Hybrid", "Female", "Elderly", "👩‍🦳"),
+
+    BuiltInAvatar("CARTOON-1", "Cartoon", "Male", "Young Adult", "🧑"),
+    BuiltInAvatar("CARTOON-2", "Cartoon", "Female", "Young Adult", "👩"),
+    BuiltInAvatar("CARTOON-3", "Cartoon", "Male", "Child", "👦"),
+    BuiltInAvatar("CARTOON-4", "Cartoon", "Female", "Child", "👧"),
+    BuiltInAvatar("CARTOON-5", "Cartoon", "Male", "Elderly", "👴"),
+    BuiltInAvatar("CARTOON-6", "Cartoon", "Female", "Elderly", "👵"),
+
+    BuiltInAvatar("HYBRID-7", "Hybrid", "Male", "Young Adult", "🦾"),
+    BuiltInAvatar("HYBRID-8", "Hybrid", "Female", "Young Adult", "🦿")
+)
+
+@Composable
+fun AvatarStudio(
+    profile: AvatarProfile,
+    onProfileChange: (AvatarProfile) -> Unit,
+    onBack: () -> Unit
+) {
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(RaneBackground)
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+
+            TextButton(onClick = onBack) {
+                Text("← वापस")
+            }
+
+            Spacer(modifier = Modifier.weight(1f))
+
+            Text(
+                "AVATAR STUDIO",
+                color = RaneCyan,
+                fontWeight = FontWeight.Bold
+            )
+        }
+
+        Spacer(modifier = Modifier.height(20.dp))
+
+        Text(
+            text = "🤖",
+            fontSize = 80.sp
+        )
+
+        Text(
+            text = profile.name,
+            color = Color.White,
+            fontSize = 24.sp,
+            fontWeight = FontWeight.Bold
+        )
+
+        Spacer(modifier = Modifier.height(20.dp))
+
+        Text(
+            "Built-in Avatars",
+            color = RaneCyan,
+            fontSize = 18.sp
+        )
+
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(3),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(340.dp),
+            contentPadding = PaddingValues(6.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+
+            items(builtInAvatars) { avatar ->
+
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            onProfileChange(
+                                profile.copy(
+                                    name = avatar.name,
+                                    type = avatar.type,
+                                    gender = avatar.gender,
+                                    ageGroup = avatar.ageGroup
+                                )
+                            )
+                        },
+                    colors = CardDefaults.cardColors(
+                        containerColor = if (
+                            profile.name == avatar.name
+                        ) {
+                            RanePurple
+                        } else {
+                            RaneCard
+                        }
+                    )
+                ) {
+
+                    Column(
+                        modifier = Modifier.padding(8.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+
+                        Text(
+                            avatar.emoji,
+                            fontSize = 30.sp
+                        )
+
+                        Text(
+                            avatar.name,
+                            color = Color.White,
+                            fontSize = 11.sp
+                        )
+                    }
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(20.dp))
+
+        OutlinedTextField(
+            value = profile.name,
+            onValueChange = {
+                onProfileChange(profile.copy(name = it))
+            },
+            label = { Text("Avatar का नाम") },
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        Text(
+            "Personality",
+            color = RaneCyan,
+            modifier = Modifier.padding(top = 12.dp)
+        )
+
+        RaneOptionSelector(
+            label = "व्यक्तित्व",
+            selected = profile.personality,
+            options = listOf(
+                "Serious",
+                "Friendly",
+                "Professional",
+                "Funny",
+                "Calm"
+            ),
+            onSelected = {
+                onProfileChange(profile.copy(personality = it))
+            }
+        )
+
+        Text(
+            "Voice Language",
+            color = RaneCyan,
+            modifier = Modifier.padding(top = 12.dp)
+        )
+
+        RaneOptionSelector(
+            label = "भाषा",
+            selected = profile.language,
+            options = listOf(
+                "Hindi",
+                "English",
+                "Marwari",
+                "Rajasthani",
+                "Gujarati",
+                "Punjabi",
+                "Bengali",
+                "Tamil",
+                "Telugu",
+                "Marathi"
+            ),
+            onSelected = {
+                onProfileChange(profile.copy(language = it))
+            }
+        )
+
+        Text(
+            "Voice Pitch",
+            color = Color.White
+        )
+
+        Slider(
+            value = profile.voicePitch,
+            onValueChange = {
+                onProfileChange(profile.copy(voicePitch = it))
+            },
+            valueRange = 0.5f..2.0f
+        )
+
+        Text(
+            "Voice Speed",
+            color = Color.White
+        )
+
+        Slider(
+            value = profile.voiceSpeed,
+            onValueChange = {
+                onProfileChange(profile.copy(voiceSpeed = it))
+            },
+            valueRange = 0.5f..2.0f
+        )
+    }
+}
+
+@Composable
+fun RaneOptionSelector(
+    label: String,
+    selected: String,
+    options: List<String>,
+    onSelected: (String) -> Unit
+) {
+
+    var expanded by remember {
+        mutableStateOf(false)
+    }
+
+    Box(
+        modifier = Modifier.fillMaxWidth()
+    ) {
+
+        OutlinedButton(
+            onClick = {
+                expanded = true
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("$label: $selected")
+        }
+
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = {
+                expanded = false
+            }
+        ) {
+
+            options.forEach { option ->
+
+                DropdownMenuItem(
+                    text = {
+                        Text(option)
+                    },
+                    onClick = {
+                        onSelected(option)
+                        expanded = false
+                    }
+                )
+            }
+        }
+    }
+}
