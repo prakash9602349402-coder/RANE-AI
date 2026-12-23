@@ -326,3 +326,127 @@ private fun RaneAIApp() {
                     ""
                 }
         }                           
+    DisposableEffect(context) {
+        val speech =
+            if (SpeechRecognizer.isRecognitionAvailable(context)) {
+                SpeechRecognizer.createSpeechRecognizer(context)
+            } else {
+                null
+            }
+
+        recognizer = speech
+
+        speech?.setRecognitionListener(
+            object : RecognitionListener {
+
+                override fun onReadyForSpeech(params: Bundle?) {
+                    listening = true
+                }
+
+                override fun onBeginningOfSpeech() {
+                    status = "सुन रहा हूँ..."
+                }
+
+                override fun onRmsChanged(rmsdB: Float) {}
+
+                override fun onBufferReceived(buffer: ByteArray?) {}
+
+                override fun onEndOfSpeech() {
+                    listening = false
+                    status = "समझ रहा हूँ..."
+                }
+
+                override fun onError(error: Int) {
+                    listening = false
+                    status = "आवाज़ समझ नहीं आई"
+                }
+
+                override fun onResults(results: Bundle?) {
+                    listening = false
+
+                    val spoken = results
+                        ?.getStringArrayList(
+                            SpeechRecognizer.RESULTS_RECOGNITION
+                        )
+                        ?.firstOrNull()
+
+                    if (!spoken.isNullOrBlank()) {
+                        sendMessage(spoken)
+                    } else {
+                        status = "कुछ सुनाई नहीं दिया"
+                    }
+                }
+
+                override fun onPartialResults(
+                    partialResults: Bundle?
+                ) {}
+
+                override fun onEvent(
+                    eventType: Int,
+                    params: Bundle?
+                ) {}
+            }
+        )
+
+        val engine = TextToSpeech(context) { result ->
+            if (result == TextToSpeech.SUCCESS) {
+                engineLanguageSetup(tts, avatar)
+            }
+        }
+
+        tts = engine
+
+        engine.setOnUtteranceProgressListener(
+            object : UtteranceProgressListener() {
+
+                override fun onStart(utteranceId: String?) {
+                    speaking = true
+                }
+
+                override fun onDone(utteranceId: String?) {
+                    speaking = false
+                }
+
+                @Deprecated("Deprecated in Java")
+                override fun onError(utteranceId: String?) {
+                    speaking = false
+                }
+            }
+        )
+
+        onDispose {
+            recognizer?.destroy()
+            engine.stop()
+            engine.shutdown()
+            recognizer = null
+            tts = null
+        }
+    }
+    suspend fun openConversation(id: String) {
+        conversationId = id
+        messages.clear()
+        messages.addAll(loadRaneMessages(userId, id))
+        screen = "chat"
+    }
+
+    LaunchedEffect(Unit) {
+        try {
+            val savedUser = prefs.getString(USER_KEY, "") ?: ""
+            userId = initializeRaneUser(savedUser)
+            prefs.edit().putString(USER_KEY, userId).apply()
+
+            conversations.clear()
+            conversations.addAll(loadRaneConversations(userId))
+
+            val savedChat = prefs.getString(CHAT_KEY, "") ?: ""
+            if (savedChat.isNotBlank()) {
+                conversationId = savedChat
+                messages.clear()
+                messages.addAll(loadRaneMessages(userId, savedChat))
+            }
+
+            status = "R@NE AI तैयार है"
+        } catch (e: Exception) {
+            status = "डेटाबेस से जुड़ने में समस्या"
+        }
+    }
