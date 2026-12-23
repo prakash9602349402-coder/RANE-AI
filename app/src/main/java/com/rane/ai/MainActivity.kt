@@ -1737,3 +1737,115 @@ fun HistoryStudio(
         )
     }
 }
+@Composable
+fun RaneAttachmentPicker(
+    onFileSelected: (Uri?) -> Unit,
+    onStatusChange: (String) -> Unit
+) {
+    var showMenu by remember {
+        mutableStateOf(false)
+    }
+
+    val photoLauncher =
+        rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.GetContent()
+        ) { uri ->
+            if (uri != null) {
+                onFileSelected(uri)
+                onStatusChange("Photo selected")
+            }
+        }
+
+    val galleryLauncher =
+        rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.GetContent()
+        ) { uri ->
+            if (uri != null) {
+                onFileSelected(uri)
+                onStatusChange("Gallery image selected")
+            }
+        }
+
+    val videoLauncher =
+        rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.GetContent()
+        ) { uri ->
+            if (uri != null) {
+                onFileSelected(uri)
+                onStatusChange("Video selected")
+            }
+        }
+
+    val fileLauncher =
+        rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.OpenDocument()
+        ) { uri ->
+            if (uri != null) {
+                onFileSelected(uri)
+                onStatusChange("File selected")
+            }
+        }
+
+    Box {
+        IconButton(
+            onClick = {
+                showMenu = true
+            }
+        ) {
+            Icon(
+                imageVector = Icons.Default.Add,
+                contentDescription = "Attachments",
+                tint = RaneCyan
+            )
+        }
+
+        DropdownMenu(
+            expanded = showMenu,
+            onDismissRequest = {
+                showMenu = false
+            }
+        ) {
+            DropdownMenuItem(
+                text = {
+                    Text("📷 Photo")
+                },
+                onClick = {
+                    showMenu = false
+                    photoLauncher.launch("image/*")
+                }
+            )
+
+            DropdownMenuItem(
+                text = {
+                    Text("🖼️ Gallery")
+                },
+                onClick = {
+                    showMenu = false
+                    galleryLauncher.launch("image/*")
+                }
+            )
+
+            DropdownMenuItem(
+                text = {
+                    Text("🎬 Video")
+                },
+                onClick = {
+                    showMenu = false
+                    videoLauncher.launch("video/*")
+                }
+            )
+
+            DropdownMenuItem(
+                text = {
+                    Text("📎 File")
+                },
+                onClick = {
+                    showMenu = false
+                    fileLauncher.launch(
+                        arrayOf("*/*")
+                    )
+                }
+            )
+        }
+    }
+}
