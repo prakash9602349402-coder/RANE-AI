@@ -831,3 +831,141 @@ fun RaneSpeechRecognition(
         }
     }
 }
+@Composable
+fun RaneTextToSpeech(
+    context: Context,
+    profile: AvatarProfile,
+    voiceEnabled: Boolean,
+    onSpeakingChange: (Boolean) -> Unit,
+    onStatusChange: (String) -> Unit,
+    onTtsChange: (TextToSpeech?) -> Unit,
+    onReadyChange: (Boolean) -> Unit
+) {
+
+    var ttsInstance by remember {
+        mutableStateOf<TextToSpeech?>(null)
+    }
+
+    var ready by remember {
+        mutableStateOf(false)
+    }
+
+    DisposableEffect(context) {
+
+        var engine: TextToSpeech? = null
+
+        val textToSpeech = TextToSpeech(context) { result ->
+
+            if (result == TextToSpeech.SUCCESS) {
+
+                val languageResult =
+                    engine?.setLanguage(
+                        Locale("hi", "IN")
+                    )
+
+                if (
+                    languageResult !=
+                    TextToSpeech.LANG_MISSING_DATA &&
+                    languageResult !=
+                    TextToSpeech.LANG_NOT_SUPPORTED
+                ) {
+
+                    engine?.setPitch(profile.voicePitch)
+                    engine?.setSpeechRate(profile.voiceSpeed)
+
+                    ready = true
+                    onReadyChange(true)
+
+                    onStatusChange("PICASSU की आवाज़ तैयार है।")
+
+                } else {
+
+                    onStatusChange(
+                        "हिंदी Voice Data उपलब्ध नहीं है।"
+                    )
+                }
+
+            } else {
+
+                onReadyChange(false)
+
+                onStatusChange(
+                    "Text-to-Speech शुरू नहीं हो पाया।"
+                )
+            }
+        }
+
+        engine = textToSpeech
+        ttsInstance = textToSpeech
+
+        onTtsChange(textToSpeech)
+
+        textToSpeech.setOnUtteranceProgressListener(
+            object : android.speech.tts.UtteranceProgressListener() {
+
+                override fun onStart(utteranceId: String?) {
+                    onSpeakingChange(true)
+                }
+
+                override fun onDone(utteranceId: String?) {
+                    onSpeakingChange(false)
+                }
+
+                override fun onError(utteranceId: String?) {
+                    onSpeakingChange(false)
+                    onStatusChange("आवाज़ सुनाने में समस्या हुई।")
+                }
+            }
+        )
+
+        onDispose {
+
+            textToSpeech.stop()
+            textToSpeech.shutdown()
+
+            ttsInstance = null
+            ready = false
+
+            onTtsChange(null)
+            onReadyChange(false)
+            onSpeakingChange(false)
+        }
+    }
+
+    LaunchedEffect(profile.voicePitch, profile.voiceSpeed, ready) {
+
+        if (ready) {
+            ttsInstance?.setPitch(profile.voicePitch)
+            ttsInstance?.setSpeechRate(profile.voiceSpeed)
+        }
+    }
+}
+
+fun speakRaneAI(
+    tts: TextToSpeech?,
+    text: String,
+    enabled: Boolean,
+    ready: Boolean
+) {
+
+    if (!enabled || !ready || text.isBlank()) {
+        return
+    }
+
+    val cleanText = text
+        .replace(Regex("[\\uD83C-\\uDBFF\\uDC00-\\uDFFF]"), "")
+        .replace(Regex("[*_#`~]"), "")
+        .replace(Regex("\\s+"), " ")
+        .trim()
+
+    if (cleanText.isBlank()) {
+        return
+    }
+
+    tts?.speak(
+        cleanText,
+        TextToSpeech.QUEUE_FLUSH,
+        null,
+        "RANE_AI_RESPONSE"
+    )
+}
