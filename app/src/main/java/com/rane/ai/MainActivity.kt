@@ -1,3 +1,4 @@
+
 package com.rane.ai
 
 import android.Manifest
@@ -14,33 +15,40 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.animation.core.*
+import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AttachFile
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.Send
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.animation.core.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.*
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.*
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -51,33 +59,17 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.util.Locale
 import java.util.UUID
-import kotlin.math.sin
-import kotlin.math.abs
 
-private const val API_BASE =
+private const val RANE_API =
     "https://rane-ai.prakash9602349402.workers.dev/api"
 
-private const val PREFS = "rane_ai_settings"
 private const val USER_KEY = "rane_user_id"
-private const val CHAT_KEY = "rane_conversation_id"
+private const val CHAT_KEY = "rane_chat_id"
 
 private val RaneBackground = Color(0xFF10131C)
 private val RaneCard = Color(0xFF1B2030)
 private val RanePurple = Color(0xFF6745AC)
 private val RaneCyan = Color(0xFF35D6E8)
-
-data class ChatMessage(
-    val id: Long = System.nanoTime(),
-    val text: String,
-    val isUser: Boolean,
-    val timestamp: Long = System.currentTimeMillis()
-)
-
-data class ConversationItem(
-    val conversationId: String,
-    val title: String,
-    val updatedAt: String = ""
-)
 
 data class AvatarProfile(
     val name: String = "PICASSU",
@@ -100,353 +92,30 @@ data class WaveSettings(
     val automatic: Boolean = true
 )
 
+data class RaneMessage(
+    val id: String = UUID.randomUUID().toString(),
+    val role: String = "user",
+    val content: String = "",
+    val timestamp: Long = System.currentTimeMillis()
+)
+
+data class RaneConversation(
+    val id: String,
+    val title: String,
+    val updatedAt: Long = System.currentTimeMillis()
+)
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         window.statusBarColor =
             android.graphics.Color.rgb(16, 19, 28)
-
         window.navigationBarColor =
             android.graphics.Color.rgb(16, 19, 28)
 
         setContent {
-            MaterialTheme(
-                colorScheme = darkColorScheme(
-                    primary = RanePurple,
-                    secondary = RaneCyan,
-                    background = RaneBackground,
-                    surface = RaneCard
-                )
-            ) {
-                RaneAIApp()
-            }
+            RaneAIApp()
         }
     }
 }
-@Composable
-private fun RaneAIApp() {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val prefs = remember {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-    }
-
-    var screen by remember { mutableStateOf("main") }
-    var avatar by remember { mutableStateOf(AvatarProfile()) }
-    var waveSettings by remember { mutableStateOf(WaveSettings()) }
-
-    val messages = remember {
-        mutableStateListOf<ChatMessage>()
-    }
-
-    val conversations = remember {
-        mutableStateListOf<ConversationItem>()
-    }
-
-    var userId by remember { mutableStateOf("") }
-    var conversationId by remember { mutableStateOf("") }
-    var input by remember { mutableStateOf("") }
-    var loading by remember { mutableStateOf(false) }
-    var listening by remember { mutableStateOf(false) }
-    var speaking by remember { mutableStateOf(false) }
-    var status by remember { mutableStateOf("तैयार हूँ") }
-    var attachmentStatus by remember { mutableStateOf("") }
-
-    var recognizer by remember {
-        mutableStateOf<SpeechRecognizer?>(null)
-    }
-
-    var tts by remember {
-        mutableStateOf<TextToSpeech?>(null)
-    }
-
-    fun stopSpeaking() {
-        tts?.stop()
-        speaking = false
-    }
-
-    fun speakAnswer(raw: String) {
-        val clean = raw
-            .replace(Regex("https?://\\S+"), "")
-            .replace(Regex("[*_`#>]"), "")
-            .replace(Regex("[\\p{So}\\p{Cn}]"), "")
-            .replace(Regex("\\s+"), " ")
-            .trim()
-
-        if (clean.isNotBlank()) {
-            tts?.setPitch(avatar.voicePitch)
-            tts?.setSpeechRate(avatar.voiceSpeed)
-            tts?.speak(
-                clean,
-                TextToSpeech.QUEUE_FLUSH,
-                null,
-                "RANE_REPLY"
-            )
-        }
-    }
-
-    fun saveConversation(id: String) {
-        conversationId = id
-        prefs.edit().putString(CHAT_KEY, id).apply()
-    }
-
-    fun createNewChat() {
-        messages.clear()
-        conversationId = ""
-        prefs.edit().remove(CHAT_KEY).apply()
-        status = "नई बातचीत तैयार है"
-    }
-
-    fun sendMessage(raw: String) {
-        val message = raw.trim()
-
-        if (message.isBlank() || loading) return
-
-        messages.add(
-            ChatMessage(
-                text = message,
-                isUser = true
-            )
-        )
-
-        input = ""
-        loading = true
-        stopSpeaking()
-        status = "PICASSU सोच रहा है..."
-
-        scope.launch {
-            try {
-                if (userId.isBlank()) {
-                    throw Exception("यूज़र अभी तैयार नहीं है")
-                }
-
-                if (conversationId.isBlank()) {
-                    val newId = createRaneConversation(
-                        userId,
-                        message.take(45)
-                    )
-                    saveConversation(newId)
-                }
-
-                val answer = sendRaneMessage(
-                    userId,
-                    conversationId,
-                    message
-                )
-
-                messages.add(
-                    ChatMessage(
-                        text = answer,
-                        isUser = false
-                    )
-                )
-
-                status = "जवाब तैयार है"
-                speakAnswer(answer)
-
-            } catch (e: Exception) {
-                messages.add(
-                    ChatMessage(
-                        text = "त्रुटि: ${e.message ?: "सर्वर से जवाब नहीं मिला"}",
-                        isUser = false
-                    )
-                )
-
-                status = "संदेश भेजने में समस्या हुई"
-
-            } finally {
-                loading = false
-            }
-        }
-    }
-    val permissionLauncher =
-        rememberLauncherForActivityResult(
-            ActivityResultContracts.RequestPermission()
-        ) { granted ->
-            if (granted) {
-                try {
-                    val intent = Intent(
-                        RecognizerIntent.ACTION_RECOGNIZE_SPEECH
-                    ).apply {
-                        putExtra(
-                            RecognizerIntent.EXTRA_LANGUAGE_MODEL,
-                            RecognizerIntent.LANGUAGE_MODEL_FREE_FORM
-                        )
-                        putExtra(
-                            RecognizerIntent.EXTRA_LANGUAGE,
-                            "hi-IN"
-                        )
-                    }
-
-                    recognizer?.startListening(intent)
-                    listening = true
-                    status = "सुन रहा हूँ..."
-
-                } catch (_: Exception) {
-                    status = "माइक शुरू नहीं हो पाया"
-                }
-            } else {
-                status = "माइक की अनुमति नहीं मिली"
-            }
-        }
-
-    val photoPicker =
-        rememberLauncherForActivityResult(
-            ActivityResultContracts.GetContent()
-        ) { uri ->
-            attachmentStatus =
-                if (uri != null) {
-                    "फोटो चुनी गई है"
-                } else {
-                    ""
-                }
-        }
-
-    val videoPicker =
-        rememberLauncherForActivityResult(
-            ActivityResultContracts.GetContent()
-        ) { uri ->
-            attachmentStatus =
-                if (uri != null) {
-                    "वीडियो चुना गया है"
-                } else {
-                    ""
-                }
-        }
-
-    val filePicker =
-        rememberLauncherForActivityResult(
-            ActivityResultContracts.GetContent()
-        ) { uri ->
-            attachmentStatus =
-                if (uri != null) {
-                    "फाइल चुनी गई है"
-                } else {
-                    ""
-                }
-        }                           
-    DisposableEffect(context) {
-        val speech =
-            if (SpeechRecognizer.isRecognitionAvailable(context)) {
-                SpeechRecognizer.createSpeechRecognizer(context)
-            } else {
-                null
-            }
-
-        recognizer = speech
-
-        speech?.setRecognitionListener(
-            object : RecognitionListener {
-
-                override fun onReadyForSpeech(params: Bundle?) {
-                    listening = true
-                }
-
-                override fun onBeginningOfSpeech() {
-                    status = "सुन रहा हूँ..."
-                }
-
-                override fun onRmsChanged(rmsdB: Float) {}
-
-                override fun onBufferReceived(buffer: ByteArray?) {}
-
-                override fun onEndOfSpeech() {
-                    listening = false
-                    status = "समझ रहा हूँ..."
-                }
-
-                override fun onError(error: Int) {
-                    listening = false
-                    status = "आवाज़ समझ नहीं आई"
-                }
-
-                override fun onResults(results: Bundle?) {
-                    listening = false
-
-                    val spoken = results
-                        ?.getStringArrayList(
-                            SpeechRecognizer.RESULTS_RECOGNITION
-                        )
-                        ?.firstOrNull()
-
-                    if (!spoken.isNullOrBlank()) {
-                        sendMessage(spoken)
-                    } else {
-                        status = "कुछ सुनाई नहीं दिया"
-                    }
-                }
-
-                override fun onPartialResults(
-                    partialResults: Bundle?
-                ) {}
-
-                override fun onEvent(
-                    eventType: Int,
-                    params: Bundle?
-                ) {}
-            }
-        )
-
-        val engine = TextToSpeech(context) { result ->
-            if (result == TextToSpeech.SUCCESS) {
-                engineLanguageSetup(tts, avatar)
-            }
-        }
-
-        tts = engine
-
-        engine.setOnUtteranceProgressListener(
-            object : UtteranceProgressListener() {
-
-                override fun onStart(utteranceId: String?) {
-                    speaking = true
-                }
-
-                override fun onDone(utteranceId: String?) {
-                    speaking = false
-                }
-
-                @Deprecated("Deprecated in Java")
-                override fun onError(utteranceId: String?) {
-                    speaking = false
-                }
-            }
-        )
-
-        onDispose {
-            recognizer?.destroy()
-            engine.stop()
-            engine.shutdown()
-            recognizer = null
-            tts = null
-        }
-    }
-    suspend fun openConversation(id: String) {
-        conversationId = id
-        messages.clear()
-        messages.addAll(loadRaneMessages(userId, id))
-        screen = "chat"
-    }
-
-    LaunchedEffect(Unit) {
-        try {
-            val savedUser = prefs.getString(USER_KEY, "") ?: ""
-            userId = initializeRaneUser(savedUser)
-            prefs.edit().putString(USER_KEY, userId).apply()
-
-            conversations.clear()
-            conversations.addAll(loadRaneConversations(userId))
-
-            val savedChat = prefs.getString(CHAT_KEY, "") ?: ""
-            if (savedChat.isNotBlank()) {
-                conversationId = savedChat
-                messages.clear()
-                messages.addAll(loadRaneMessages(userId, savedChat))
-            }
-
-            status = "R@NE AI तैयार है"
-        } catch (e: Exception) {
-            status = "डेटाबेस से जुड़ने में समस्या"
-        }
-    }
