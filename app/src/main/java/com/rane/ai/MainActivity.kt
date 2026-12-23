@@ -1849,3 +1849,101 @@ fun RaneAttachmentPicker(
         }
     }
 }
+suspend fun requestRaneAI(
+    message: String,
+    userId: String,
+    conversationId: String
+): String {
+    return withContext(Dispatchers.IO) {
+        var connection: HttpURLConnection? = null
+
+        try {
+            val url = URL("$RANE_API/chat")
+
+            connection =
+                (url.openConnection() as HttpURLConnection).apply {
+                    requestMethod = "POST"
+                    connectTimeout = 20000
+                    readTimeout = 60000
+                    doOutput = true
+
+                    setRequestProperty(
+                        "Content-Type",
+                        "application/json; charset=UTF-8"
+                    )
+                    setRequestProperty(
+                        "Accept",
+                        "application/json"
+                    )
+                }
+
+            val requestData = JSONObject().apply {
+                put("message", message)
+                put("userId", userId)
+                put("conversationId", conversationId)
+            }
+
+            connection.outputStream.use { output ->
+                output.write(
+                    requestData.toString().toByteArray(
+                        Charsets.UTF_8
+                    )
+                )
+            }
+
+            val responseCode = connection.responseCode
+
+            val responseStream =
+                if (responseCode in 200..299) {
+                    connection.inputStream
+                } else {
+                    connection.errorStream
+                }
+
+            val responseText =
+                responseStream?.bufferedReader()?.use {
+                    it.readText()
+                }.orEmpty()
+
+            if (responseCode !in 200..299) {
+                throw Exception(
+                    "Server Error: $responseCode"
+                )
+            }
+
+            val responseJson =
+                JSONObject(responseText)
+
+            val reply = when {
+                responseJson.has("reply") ->
+                    responseJson.optString("reply")
+
+                responseJson.has("response") ->
+                    responseJson.optString("response")
+
+                responseJson.has("message") ->
+                    responseJson.optString("message")
+
+                responseJson.has("content") ->
+                    responseJson.optString("content")
+
+                else -> ""
+            }
+
+            if (reply.isBlank()) {
+                throw Exception(
+                    "AI से खाली जवाब मिला।"
+                )
+            }
+
+            reply
+
+        } catch (error: Exception) {
+            throw Exception(
+                error.message ?: "AI connection failed"
+            )
+        } finally {
+            connection?.disconnect()
+        }
+    }
+}
