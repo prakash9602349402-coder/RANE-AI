@@ -325,3 +325,94 @@ fun RaneMessageItem(message: RaneMessage) {
         }
     }
 }
+private suspend fun requestRaneAI(
+    userId: String,
+    conversationId: String,
+    message: String
+): String = withContext(Dispatchers.IO) {
+
+    var connection: HttpURLConnection? = null
+
+    try {
+        val url = URL("$RANE_API/chat")
+
+        connection = url.openConnection() as HttpURLConnection
+
+        connection.requestMethod = "POST"
+        connection.connectTimeout = 20000
+        connection.readTimeout = 60000
+        connection.doOutput = true
+
+        connection.setRequestProperty(
+            "Content-Type",
+            "application/json; charset=UTF-8"
+        )
+
+        connection.setRequestProperty(
+            "Accept",
+            "application/json"
+        )
+
+        val request = JSONObject().apply {
+            put("userId", userId)
+            put("conversationId", conversationId)
+            put("message", message)
+        }
+
+        connection.outputStream.bufferedWriter(
+            Charsets.UTF_8
+        ).use { writer ->
+            writer.write(request.toString())
+            writer.flush()
+        }
+
+        val responseCode = connection.responseCode
+
+        val responseText = if (responseCode in 200..299) {
+            connection.inputStream.bufferedReader(
+                Charsets.UTF_8
+            ).use { it.readText() }
+        } else {
+            connection.errorStream
+                ?.bufferedReader(Charsets.UTF_8)
+                ?.use { it.readText() }
+                ?: "सर्वर से संपर्क नहीं हो पाया।"
+        }
+
+        if (responseCode !in 200..299) {
+            throw Exception(
+                "Server Error: $responseCode"
+            )
+        }
+
+        val json = JSONObject(responseText)
+
+        if (json.optBoolean("success", true).not()) {
+            throw Exception(
+                json.optString(
+                    "error",
+                    "AI से जवाब नहीं मिला।"
+                )
+            )
+        }
+
+        val reply = json.optString("reply")
+            .ifBlank {
+                json.optString("response")
+            }
+            .ifBlank {
+                json.optString("message")
+            }
+
+        if (reply.isBlank()) {
+            throw Exception(
+                "सर्वर का जवाब खाली मिला।"
+            )
+        }
+
+        reply
+
+    } finally {
+        connection?.disconnect()
+    }
+}
