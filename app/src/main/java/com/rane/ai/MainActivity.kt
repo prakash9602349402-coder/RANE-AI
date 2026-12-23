@@ -270,25 +270,7 @@ fun RaneAIApp() {
                         modifier = Modifier.width(8.dp)
                     )
 
-                    Button(
-                        onClick = {
-                            val text = inputText.trim()
-
-                            if (text.isNotEmpty() && !loading) {
-                                messages.add(
-                                    RaneMessage(
-                                        role = "user",
-                                        content = text
-                                    )
-                                )
-                                inputText = ""
-                                status = "संदेश तैयार है"
-                            }
-                        },
-                        enabled = inputText.isNotBlank() && !loading
-                    ) {
-                        Text("भेजें")
-                    }
+                    
                 }
             }
         }
