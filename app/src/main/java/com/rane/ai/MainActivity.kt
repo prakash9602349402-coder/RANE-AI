@@ -91,3 +91,212 @@ enum class RaneScreen {
     WAVE_STUDIO,
     HISTORY_STUDIO
 }
+class MainActivity : ComponentActivity() {
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        window.statusBarColor =
+            android.graphics.Color.rgb(16, 19, 28)
+
+        window.navigationBarColor =
+            android.graphics.Color.rgb(16, 19, 28)
+
+        setContent {
+            RaneAIApp()
+        }
+    }
+}
+
+@Composable
+fun RaneAIApp() {
+
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    var currentScreen by remember {
+        mutableStateOf(RaneScreen.CHAT)
+    }
+
+    var userId by remember {
+        mutableStateOf("")
+    }
+
+    var conversationId by remember {
+        mutableStateOf("")
+    }
+
+    val messages = remember {
+        mutableStateListOf<RaneMessage>()
+    }
+
+    var inputText by remember {
+        mutableStateOf("")
+    }
+
+    var loading by remember {
+        mutableStateOf(false)
+    }
+
+    var status by remember {
+        mutableStateOf("R@NE AI तैयार हो रहा है...")
+    }
+
+    var avatarProfile by remember {
+        mutableStateOf(AvatarProfile())
+    }
+
+    var waveSettings by remember {
+        mutableStateOf(WaveSettings())
+    }
+
+    var isListening by remember {
+        mutableStateOf(false)
+    }
+
+    var isSpeaking by remember {
+        mutableStateOf(false)
+    }
+
+    var voiceEnabled by remember {
+        mutableStateOf(true)
+    }
+
+    var showAttachmentMenu by remember {
+        mutableStateOf(false)
+    }
+
+    var selectedFileUri by remember {
+        mutableStateOf<Uri?>(null)
+    }
+
+    var recognizer by remember {
+        mutableStateOf<SpeechRecognizer?>(null)
+    }
+
+    var speechText by remember {
+        mutableStateOf("")
+    }
+
+    var tts by remember {
+        mutableStateOf<TextToSpeech?>(null)
+    }
+
+    var ttsReady by remember {
+        mutableStateOf(false)
+    }
+
+    var history by remember {
+        mutableStateOf<List<RaneConversation>>(emptyList())
+    }
+
+    val lazyListState = rememberLazyListState()
+
+    DisposableEffect(Unit) {
+        onDispose {
+            recognizer?.destroy()
+            tts?.stop()
+            tts?.shutdown()
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        status = "R@NE AI तैयार है"
+    }
+
+    MaterialTheme(
+        colorScheme = darkColorScheme(
+            primary = RanePurple,
+            secondary = RaneCyan,
+            background = RaneBackground,
+            surface = RaneCard,
+            onPrimary = Color.White,
+            onBackground = Color.White,
+            onSurface = Color.White
+        )
+    ) {
+        Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = RaneBackground
+        ) {
+            RaneMainContent(
+                context = context,
+                scope = scope,
+                currentScreen = currentScreen,
+                onScreenChange = {
+                    currentScreen = it
+                },
+                userId = userId,
+                onUserIdChange = {
+                    userId = it
+                },
+                conversationId = conversationId,
+                onConversationIdChange = {
+                    conversationId = it
+                },
+                messages = messages,
+                inputText = inputText,
+                onInputChange = {
+                    inputText = it
+                },
+                loading = loading,
+                onLoadingChange = {
+                    loading = it
+                },
+                status = status,
+                onStatusChange = {
+                    status = it
+                },
+                avatarProfile = avatarProfile,
+                onAvatarChange = {
+                    avatarProfile = it
+                },
+                waveSettings = waveSettings,
+                onWaveSettingsChange = {
+                    waveSettings = it
+                },
+                isListening = isListening,
+                onListeningChange = {
+                    isListening = it
+                },
+                isSpeaking = isSpeaking,
+                onSpeakingChange = {
+                    isSpeaking = it
+                },
+                voiceEnabled = voiceEnabled,
+                onVoiceEnabledChange = {
+                    voiceEnabled = it
+                },
+                showAttachmentMenu = showAttachmentMenu,
+                onAttachmentMenuChange = {
+                    showAttachmentMenu = it
+                },
+                selectedFileUri = selectedFileUri,
+                onFileSelected = {
+                    selectedFileUri = it
+                },
+                recognizer = recognizer,
+                onRecognizerChange = {
+                    recognizer = it
+                },
+                speechText = speechText,
+                onSpeechTextChange = {
+                    speechText = it
+                },
+                tts = tts,
+                onTtsChange = {
+                    tts = it
+                },
+                ttsReady = ttsReady,
+                onTtsReadyChange = {
+                    ttsReady = it
+                },
+                history = history,
+                onHistoryChange = {
+                    history = it
+                },
+                lazyListState = lazyListState
+            )
+        }
+    }
+}
