@@ -269,7 +269,70 @@ fun RaneAIApp() {
                     Spacer(
                         modifier = Modifier.width(8.dp)
                     )
+Button(
+    onClick = {
+        val text = inputText.trim()
 
+        if (
+            text.isNotEmpty() &&
+            !loading &&
+            userId.isNotBlank() &&
+            conversationId.isNotBlank()
+        ) {
+            loading = true
+
+            messages.add(
+                RaneMessage(
+                    role = "user",
+                    content = text
+                )
+            )
+
+            inputText = ""
+
+            scope.launch {
+                status = "R@NE AI जवाब तैयार कर रहा है..."
+
+                try {
+                    val reply = requestRaneAI(
+                        userId = userId,
+                        conversationId = conversationId,
+                        message = text
+                    )
+
+                    messages.add(
+                        RaneMessage(
+                            role = "assistant",
+                            content = reply
+                        )
+                    )
+
+                    status = "R@NE AI तैयार है"
+
+                } catch (e: Exception) {
+                    status = "जवाब प्राप्त नहीं हुआ: ${
+                        e.message ?: "नेटवर्क समस्या"
+                    }"
+                } finally {
+                    loading = false
+                }
+            }
+        } else if (
+            userId.isBlank() ||
+            conversationId.isBlank()
+        ) {
+            status = "चैट तैयार हो रही है, कृपया प्रतीक्षा करें।"
+        }
+    },
+    enabled = inputText.isNotBlank() && !loading
+) {
+    Text("भेजें")
+}
+
+                }
+            }
+        }
+    }
 Button(
     onClick = {
         val text = inputText.trim()
@@ -324,8 +387,7 @@ Button(
     enabled = inputText.isNotBlank() && !loading
 ) {
     Text("भेजें")
-}
-                    
+}          
                 }
             }
         }
