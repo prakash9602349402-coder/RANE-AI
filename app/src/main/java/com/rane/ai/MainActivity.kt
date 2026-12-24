@@ -629,13 +629,8 @@ IconButton(
                                     onInputChange("")
 
                                     scope.launch {
-                                        speakRaneAI(
-    tts = tts,
-    text = reply,
-    enabled = voiceEnabled,
-    ready = ttsReady
-)
-                                        onStatusChange(
+                                
+                                   onStatusChange(
                                             "R@NE AI जवाब तैयार कर रहा है..."
                                         )
 
@@ -652,8 +647,13 @@ IconButton(
                                                     content = reply
                                                 )
                                             )
-
-                                            onStatusChange(
+                                       speakRaneAI(
+    tts = tts,
+    text = reply,
+    enabled = voiceEnabled,
+    ready = ttsReady
+)
+                                        onStatusChange(
                                                 "R@NE AI तैयार है"
                                             )
 
