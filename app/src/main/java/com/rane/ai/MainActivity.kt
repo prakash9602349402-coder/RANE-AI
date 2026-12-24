@@ -980,14 +980,6 @@ fun RaneSpeechRecognition(
     }
 }
 
-        )
-
-        onDispose {
-            speech?.cancel()
-            speech?.destroy()
-            onRecognizerChange(null)
-            onListeningChange(false)
-        }
     }
 
     LaunchedEffect(isListening) {
