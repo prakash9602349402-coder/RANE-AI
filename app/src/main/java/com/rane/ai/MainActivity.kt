@@ -625,7 +625,12 @@ IconButton(
                                             content = text
                                         )
                                     )
-
+speakRaneAI(
+    tts = tts,
+    text = reply,
+    enabled = voiceEnabled,
+    ready = ttsReady
+)
                                     onInputChange("")
 
                                     scope.launch {
