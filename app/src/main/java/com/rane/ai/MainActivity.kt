@@ -300,6 +300,15 @@ var conversationId by remember {
             modifier = Modifier.fillMaxSize(),
             color = RaneBackground
         ) {
+            RaneTextToSpeech(
+    context = context,
+    profile = avatarProfile,
+    voiceEnabled = voiceEnabled,
+    onSpeakingChange = { isSpeaking = it },
+    onStatusChange = { status = it },
+    onTtsChange = { tts = it },
+    onReadyChange = { ttsReady = it }
+)
             RaneMainContent(
                 context = context,
                 scope = scope,
