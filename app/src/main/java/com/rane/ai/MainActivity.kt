@@ -1031,10 +1031,28 @@ DisposableEffect(context, profile.language) {
 
             if (result == TextToSpeech.SUCCESS) {
 
-                val languageResult =
-                    engine?.setLanguage(
-                        Locale("hi", "IN")
-                    )
+                val selectedLocale = when (
+    profile.language.lowercase()
+) {
+    "hindi" -> Locale("hi", "IN")
+    "english" -> Locale("en", "IN")
+    "marwari" -> Locale("mwr", "IN")
+    "rajasthani" -> Locale("raj", "IN")
+    "marathi" -> Locale("mr", "IN")
+    "gujarati" -> Locale("gu", "IN")
+    "punjabi" -> Locale("pa", "IN")
+    "bengali" -> Locale("bn", "IN")
+    "tamil" -> Locale("ta", "IN")
+    "telugu" -> Locale("te", "IN")
+    "kannada" -> Locale("kn", "IN")
+    "malayalam" -> Locale("ml", "IN")
+    "odia" -> Locale("or", "IN")
+    "assamese" -> Locale("as", "IN")
+    else -> Locale("hi", "IN")
+}
+
+val languageResult =
+    engine?.setLanguage(selectedLocale)
 
                 if (
                     languageResult !=
