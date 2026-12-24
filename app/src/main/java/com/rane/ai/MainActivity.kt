@@ -590,9 +590,7 @@ fun RaneMainContent(
 
                         Spacer(
                             modifier = Modifier.width(8.dp)
-                        )
-
-                        
+                        )                      
 IconButton(
     onClick = {
         if (isListening) {
