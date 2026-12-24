@@ -273,14 +273,11 @@ var conversationId by remember {
 
     val lazyListState = rememberLazyListState()
 
-    DisposableEffect(Unit) {
-        onDispose {
-            recognizer?.destroy()
-            tts?.stop()
-            tts?.shutdown()
-        }
+DisposableEffect(Unit) {
+    onDispose {
+        recognizer?.destroy()
     }
-
+}
     LaunchedEffect(Unit) {
         status = "R@NE AI तैयार है"
     }
