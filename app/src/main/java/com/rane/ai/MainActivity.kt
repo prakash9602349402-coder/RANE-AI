@@ -592,18 +592,23 @@ fun RaneMainContent(
                             modifier = Modifier.width(8.dp)
                         )
 
-                        IconButton(
-                            onClick = {
-                                if (!isListening) {
-                                    onStatusChange(
-                                        "माइक तैयार हो रहा है..."
-                                    )
-                                }
-                            }
-                        ) {
-                            Text("🎤", fontSize = 23.sp)
-                        }
-
+                        
+IconButton(
+    onClick = {
+        if (isListening) {
+            onListeningChange(false)
+            onStatusChange("माइक बंद है।")
+        } else {
+            onListeningChange(true)
+            onStatusChange("माइक शुरू हो रहा है...")
+        }
+    }
+) {
+    Text(
+        if (isListening) "🔴" else "🎤",
+        fontSize = 23.sp
+    )
+}
                         Button(
                             onClick = {
                                 val text = inputText.trim()
