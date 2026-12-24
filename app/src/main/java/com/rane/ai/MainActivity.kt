@@ -827,6 +827,159 @@ fun RaneSpeechRecognition(
                 ) {
                 }
             }
+            
+@Composable
+fun RaneSpeechRecognition(
+    context: Context,
+    isListening: Boolean,
+    onListeningChange: (Boolean) -> Unit,
+    onResult: (String) -> Unit,
+    onStatusChange: (String) -> Unit,
+    onRecognizerChange: (SpeechRecognizer?) -> Unit
+) {
+    val speechPermissionLauncher =
+        rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.RequestPermission()
+        ) { granted ->
+            if (granted) {
+                onStatusChange("माइक की अनुमति मिल गई है।")
+                onListeningChange(true)
+            } else {
+                onStatusChange("माइक की अनुमति आवश्यक है।")
+                onListeningChange(false)
+            }
+        }
+
+    val recognizer = remember(context) {
+        if (SpeechRecognizer.isRecognitionAvailable(context)) {
+            SpeechRecognizer.createSpeechRecognizer(context)
+        } else {
+            null
+        }
+    }
+
+    DisposableEffect(recognizer) {
+        onRecognizerChange(recognizer)
+
+        recognizer?.setRecognitionListener(
+            object : RecognitionListener {
+
+                override fun onReadyForSpeech(params: Bundle?) {
+                    onStatusChange("सुन रहा हूँ...")
+                }
+
+                override fun onBeginningOfSpeech() {
+                    onStatusChange("आप बोलिए...")
+                }
+
+                override fun onRmsChanged(rmsdB: Float) {}
+                override fun onBufferReceived(buffer: ByteArray?) {}
+                override fun onEndOfSpeech() {
+                    onListeningChange(false)
+                }
+
+                override fun onError(error: Int) {
+                    onListeningChange(false)
+                    onStatusChange("आवाज़ पहचानने में समस्या हुई।")
+                }
+
+                override fun onResults(results: Bundle?) {
+                    val matches = results?.getStringArrayList(
+                        SpeechRecognizer.RESULTS_RECOGNITION
+                    )
+
+                    val spokenText = matches?.firstOrNull()
+
+                    if (!spokenText.isNullOrBlank()) {
+                        onResult(spokenText)
+                        onStatusChange("आवाज़ प्राप्त हुई।")
+                    } else {
+                        onStatusChange("आवाज़ समझ नहीं आई।")
+                    }
+
+                    onListeningChange(false)
+                }
+
+                override fun onPartialResults(partialResults: Bundle?) {
+                    val matches = partialResults?.getStringArrayList(
+                        SpeechRecognizer.RESULTS_RECOGNITION
+                    )
+
+                    val partialText = matches?.firstOrNull()
+
+                    if (!partialText.isNullOrBlank()) {
+                        onStatusChange("सुन रहा हूँ: $partialText")
+                    }
+                }
+
+                override fun onEvent(eventType: Int, params: Bundle?) {}
+            }
+        )
+
+        onDispose {
+            recognizer?.cancel()
+            recognizer?.destroy()
+            onRecognizerChange(null)
+        }
+    }
+
+    LaunchedEffect(isListening, recognizer) {
+        if (isListening) {
+            val permissionGranted =
+                ContextCompat.checkSelfPermission(
+                    context,
+                    Manifest.permission.RECORD_AUDIO
+                ) == PackageManager.PERMISSION_GRANTED
+
+            if (!permissionGranted) {
+                onListeningChange(false)
+                speechPermissionLauncher.launch(
+                    Manifest.permission.RECORD_AUDIO
+                )
+            } else if (recognizer == null) {
+                onListeningChange(false)
+                onStatusChange(
+                    "इस डिवाइस में Speech Recognition उपलब्ध नहीं है।"
+                )
+            } else {
+                val intent = Intent(
+                    RecognizerIntent.ACTION_RECOGNIZE_SPEECH
+                ).apply {
+                    putExtra(
+                        RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                        RecognizerIntent.LANGUAGE_MODEL_FREE_FORM
+                    )
+                    putExtra(
+                        RecognizerIntent.EXTRA_LANGUAGE,
+                        Locale("hi", "IN").toLanguageTag()
+                    )
+                    putExtra(
+                        RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE,
+                        Locale("hi", "IN").toLanguageTag()
+                    )
+                    putExtra(
+                        RecognizerIntent.EXTRA_PARTIAL_RESULTS,
+                        true
+                    )
+                    putExtra(
+                        RecognizerIntent.EXTRA_MAX_RESULTS,
+                        3
+                    )
+                }
+
+                try {
+                    recognizer.startListening(intent)
+                } catch (e: Exception) {
+                    onListeningChange(false)
+                    onStatusChange("माइक शुरू नहीं हो पाया।")
+                }
+            }
+        } else {
+            recognizer?.cancel()
+        }
+    }
+}
+
         )
 
         onDispose {
