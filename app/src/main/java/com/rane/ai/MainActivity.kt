@@ -179,14 +179,34 @@ fun RaneAIApp() {
         mutableStateOf(RaneScreen.CHAT)
     }
 
-    var userId by remember {
-        mutableStateOf("")
-    }
+val preferences = remember {
+    context.getSharedPreferences(
+        "RaneAI_Settings",
+        Context.MODE_PRIVATE
+    )
+}
 
-    var conversationId by remember {
-        mutableStateOf("")
-    }
+var userId by remember {
+    mutableStateOf(
+        preferences.getString("user_id", null)
+            ?: createRaneUserId().also {
+                preferences.edit()
+                    .putString("user_id", it)
+                    .apply()
+            }
+    )
+}
 
+var conversationId by remember {
+    mutableStateOf(
+        preferences.getString("conversation_id", null)
+            ?: createRaneConversationId().also {
+                preferences.edit()
+                    .putString("conversation_id", it)
+                    .apply()
+            }
+    )
+}
     val messages = remember {
         mutableStateListOf<RaneMessage>()
     }
