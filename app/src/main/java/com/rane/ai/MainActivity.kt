@@ -1059,9 +1059,9 @@ val languageResult =
                     languageResult !=
                     TextToSpeech.LANG_NOT_SUPPORTED
                 ) {
-
-                    engine?.setPitch(profile.voicePitch)
-                    engine?.setSpeechRate(profile.voiceSpeed)
+                    
+textToSpeech.setPitch(profile.voicePitch)
+textToSpeech.setSpeechRate(profile.voiceSpeed)
 
                     ready = true
                     onReadyChange(true)
