@@ -1023,8 +1023,7 @@ fun RaneTextToSpeech(
     var ready by remember {
         mutableStateOf(false)
     }
-
-    DisposableEffect(context) {
+DisposableEffect(context, profile.language) {
 
         var engine: TextToSpeech? = null
 
