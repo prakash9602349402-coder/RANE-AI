@@ -1109,12 +1109,21 @@ fun RaneTextToSpeech(
         }
     }
 
-    LaunchedEffect(profile.voicePitch, profile.voiceSpeed, ready) {
+    LaunchedEffect(
+    profile.voicePitch,
+    profile.voiceSpeed,
+    ready,
+    voiceEnabled
+) {
+    if (ready) {
+        ttsInstance?.setPitch(profile.voicePitch)
+        ttsInstance?.setSpeechRate(profile.voiceSpeed)
 
-        if (ready) {
-            ttsInstance?.setPitch(profile.voicePitch)
-            ttsInstance?.setSpeechRate(profile.voiceSpeed)
+        if (!voiceEnabled) {
+            ttsInstance?.stop()
+            onSpeakingChange(false)
         }
+    }
     }
 }
 
