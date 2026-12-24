@@ -1069,10 +1069,9 @@ textToSpeech.setSpeechRate(profile.voiceSpeed)
                     onStatusChange("PICASSU की आवाज़ तैयार है।")
 
                 } else {
-
-                    onStatusChange(
-                        "हिंदी Voice Data उपलब्ध नहीं है।"
-                    )
+onStatusChange(
+    "${profile.language} Voice Data उपलब्ध नहीं है।"
+)
                 }
 
             } else {
