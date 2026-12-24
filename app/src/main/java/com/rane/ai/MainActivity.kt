@@ -424,7 +424,18 @@ fun RaneMainContent(
     onHistoryChange: (List<RaneConversation>) -> Unit,
     lazyListState: LazyListState
 ) {
-
+    RaneSpeechRecognition(
+        context = context,
+        isListening = isListening,
+        onListeningChange = onListeningChange,
+        onResult = { recognizedText ->
+            onSpeechTextChange(recognizedText)
+            onInputChange(recognizedText)
+        },
+        onStatusChange = onStatusChange,
+        onRecognizerChange = onRecognizerChange
+    )
+    
     Column(
         modifier = Modifier
             .fillMaxSize()
