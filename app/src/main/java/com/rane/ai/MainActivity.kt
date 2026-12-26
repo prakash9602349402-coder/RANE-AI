@@ -170,4 +170,116 @@ class MainActivity : ComponentActivity() {
         }
     }
 }
+@Composable
+fun RaneAIApp() {
+
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    var currentScreen by remember {
+        mutableStateOf(RaneScreen.CHAT)
+    }
+
+val preferences = remember {
+    context.getSharedPreferences(
+        "RaneAI_Settings",
+        Context.MODE_PRIVATE
+    )
+}
+
+var userId by remember {
+    mutableStateOf(
+        preferences.getString("user_id", null)
+            ?: createRaneUserId().also {
+                preferences.edit()
+                    .putString("user_id", it)
+                    .apply()
+            }
+    )
+}
+
+var conversationId by remember {
+    mutableStateOf(
+        preferences.getString("conversation_id", null)
+            ?: createRaneConversationId().also {
+                preferences.edit()
+                    .putString("conversation_id", it)
+                    .apply()
+            }
+    )
+}
+    val messages = remember {
+        mutableStateListOf<RaneMessage>()
+    }
+
+    var inputText by remember {
+        mutableStateOf("")
+    }
+
+    var loading by remember {
+        mutableStateOf(false)
+    }
+
+    var status by remember {
+        mutableStateOf("R@NE AI तैयार हो रहा है...")
+    }
+
+    var avatarProfile by remember {
+        mutableStateOf(AvatarProfile())
+    }
+
+    var waveSettings by remember {
+        mutableStateOf(WaveSettings())
+    }
+
+    var isListening by remember {
+        mutableStateOf(false)
+    }
+
+    var isSpeaking by remember {
+        mutableStateOf(false)
+    }
+
+    var voiceEnabled by remember {
+        mutableStateOf(true)
+    }
+
+    var showAttachmentMenu by remember {
+        mutableStateOf(false)
+    }
+
+    var selectedFileUri by remember {
+        mutableStateOf<Uri?>(null)
+    }
+
+    var recognizer by remember {
+        mutableStateOf<SpeechRecognizer?>(null)
+    }
+
+    var speechText by remember {
+        mutableStateOf("")
+    }
+
+    var tts by remember {
+        mutableStateOf<TextToSpeech?>(null)
+    }
+
+    var ttsReady by remember {
+        mutableStateOf(false)
+    }
+
+    var history by remember {
+        mutableStateOf<List<RaneConversation>>(emptyList())
+    }
+
+    val lazyListState = rememberLazyListState()
+
+DisposableEffect(Unit) {
+    onDispose {
+        recognizer?.destroy()
+    }
+}
+    LaunchedEffect(Unit) {
+        status = "R@NE AI तैयार है"
+    }
 
