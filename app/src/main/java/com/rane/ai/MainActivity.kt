@@ -1054,3 +1054,204 @@ val builtInAvatars = listOf(
     BuiltInAvatar("HYBRID-7", "Hybrid", "Male", "Young Adult", "🦾"),
     BuiltInAvatar("HYBRID-8", "Hybrid", "Female", "Young Adult", "🦿")
 )
+@Composable
+fun AvatarStudio(
+    profile: AvatarProfile,
+    onProfileChange: (AvatarProfile) -> Unit,
+    onBack: () -> Unit
+) {
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(RaneBackground)
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+
+            TextButton(onClick = onBack) {
+                Text("← वापस")
+            }
+
+            Spacer(modifier = Modifier.weight(1f))
+
+            Text(
+                "AVATAR STUDIO",
+                color = RaneCyan,
+                fontWeight = FontWeight.Bold
+            )
+        }
+
+        Spacer(modifier = Modifier.height(20.dp))
+
+        Text(
+            text = "🤖",
+            fontSize = 80.sp
+        )
+
+        Text(
+            text = profile.name,
+            color = Color.White,
+            fontSize = 24.sp,
+            fontWeight = FontWeight.Bold
+        )
+
+        Spacer(modifier = Modifier.height(20.dp))
+
+        Text(
+            "Built-in Avatars",
+            color = RaneCyan,
+            fontSize = 18.sp
+        )
+
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(3),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(340.dp),
+            contentPadding = PaddingValues(6.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+
+            items(builtInAvatars) { avatar ->
+
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            onProfileChange(
+                                profile.copy(
+                                    name = avatar.name,
+                                    type = avatar.type,
+                                    gender = avatar.gender,
+                                    ageGroup = avatar.ageGroup
+                                )
+                            )
+                        },
+                    colors = CardDefaults.cardColors(
+                        containerColor = if (
+                            profile.name == avatar.name
+                        ) {
+                            RanePurple
+                        } else {
+                            RaneCard
+                        }
+                    )
+                ) {
+
+                    Column(
+                        modifier = Modifier.padding(8.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+
+                        Text(
+                            avatar.emoji,
+                            fontSize = 30.sp
+                        )
+
+                        Text(
+                            avatar.name,
+                            color = Color.White,
+                            fontSize = 11.sp
+                        )
+                    }
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(20.dp))
+
+        OutlinedTextField(
+            value = profile.name,
+            onValueChange = {
+                onProfileChange(profile.copy(name = it))
+            },
+            label = { Text("Avatar का नाम") },
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        Text(
+            "Personality",
+            color = RaneCyan,
+            modifier = Modifier.padding(top = 12.dp)
+        )
+
+        RaneOptionSelector(
+            label = "व्यक्तित्व",
+            selected = profile.personality,
+            options = listOf(
+                "Serious",
+                "Friendly",
+                "Professional",
+                "Funny",
+                "Calm"
+            ),
+            onSelected = {
+                onProfileChange(profile.copy(personality = it))
+            }
+        )
+
+        Text(
+            "Voice Language",
+            color = RaneCyan,
+            modifier = Modifier.padding(top = 12.dp)
+        )
+
+        RaneOptionSelector(
+            label = "भाषा",
+            selected = profile.language,
+            options = listOf(
+                "Hindi",
+                "English",
+                "Marwari",
+                "Rajasthani",
+                "Gujarati",
+                "Punjabi",
+                "Bengali",
+                "Tamil",
+                "Telugu",
+                "Kannada",
+                "Malayalam",
+                "Odia",
+                "Assamese",
+                "Marathi"
+            ),
+            onSelected = {
+                onProfileChange(profile.copy(language = it))
+            }
+        )
+
+        Text(
+            "Voice Pitch",
+            color = Color.White
+        )
+
+        Slider(
+            value = profile.voicePitch,
+            onValueChange = {
+                onProfileChange(profile.copy(voicePitch = it))
+            },
+            valueRange = 0.5f..2.0f
+        )
+
+        Text(
+            "Voice Speed",
+            color = Color.White
+        )
+
+        Slider(
+            value = profile.voiceSpeed,
+            onValueChange = {
+                onProfileChange(profile.copy(voiceSpeed = it))
+            },
+            valueRange = 0.5f..2.0f
+        )
+    }
+}
