@@ -387,3 +387,194 @@ MaterialTheme(
         }
     }
 }
+@Composable
+fun RaneMainContent(
+    context: Context,
+    scope: CoroutineScope,
+    currentScreen: RaneScreen,
+    onScreenChange: (RaneScreen) -> Unit,
+    userId: String,
+    onUserIdChange: (String) -> Unit,
+    conversationId: String,
+    onConversationIdChange: (String) -> Unit,
+    messages: MutableList<RaneMessage>,
+    inputText: String,
+    onInputChange: (String) -> Unit,
+    loading: Boolean,
+    onLoadingChange: (Boolean) -> Unit,
+    status: String,
+    onStatusChange: (String) -> Unit,
+    avatarProfile: AvatarProfile,
+    onAvatarChange: (AvatarProfile) -> Unit,
+    waveSettings: WaveSettings,
+    onWaveSettingsChange: (WaveSettings) -> Unit,
+    isListening: Boolean,
+    onListeningChange: (Boolean) -> Unit,
+    isSpeaking: Boolean,
+    onSpeakingChange: (Boolean) -> Unit,
+    voiceEnabled: Boolean,
+    onVoiceEnabledChange: (Boolean) -> Unit,
+    showAttachmentMenu: Boolean,
+    onAttachmentMenuChange: (Boolean) -> Unit,
+    selectedFileUri: Uri?,
+    onFileSelected: (Uri?) -> Unit,
+    recognizer: SpeechRecognizer?,
+    onRecognizerChange: (SpeechRecognizer?) -> Unit,
+    speechText: String,
+    onSpeechTextChange: (String) -> Unit,
+    tts: TextToSpeech?,
+    onTtsChange: (TextToSpeech?) -> Unit,
+    ttsReady: Boolean,
+    onTtsReadyChange: (Boolean) -> Unit,
+    history: List<RaneConversation>,
+    onHistoryChange: (List<RaneConversation>) -> Unit,
+    lazyListState: LazyListState
+) {
+    RaneSpeechRecognition(
+        context = context,
+        isListening = isListening,
+        onListeningChange = onListeningChange,
+        onResult = { recognizedText ->
+            onSpeechTextChange(recognizedText)
+            onInputChange(recognizedText)
+        },
+        onStatusChange = onStatusChange,
+        onRecognizerChange = onRecognizerChange
+    )
+    
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(RaneBackground)
+    ) {
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(RaneCard)
+                .padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+
+            Text(
+                text = "R@NE AI",
+                color = RaneCyan,
+                fontSize = 22.sp,
+                fontWeight = FontWeight.Bold
+            )
+
+            Spacer(modifier = Modifier.weight(1f))
+
+            IconButton(
+                onClick = {
+                    onScreenChange(RaneScreen.HISTORY_STUDIO)
+                }
+            ) {
+                Text("📚", fontSize = 22.sp)
+            }
+
+            IconButton(
+                onClick = {
+                    onScreenChange(RaneScreen.AVATAR_STUDIO)
+                }
+            ) {
+                Text("🤖", fontSize = 22.sp)
+            }
+
+            IconButton(
+                onClick = {
+                    onScreenChange(RaneScreen.WAVE_STUDIO)
+                }
+            ) {
+                Text("〰️", fontSize = 22.sp)
+            }
+
+            IconButton(
+                onClick = {
+                    onScreenChange(RaneScreen.GESTURE_STUDIO)
+                }
+            ) {
+                Text("🖐️", fontSize = 22.sp)
+            }
+        }
+
+        when (currentScreen) {
+
+            RaneScreen.CHAT -> {
+
+                Column(
+                    modifier = Modifier.weight(1f)
+                ) {
+
+                    HorizontalSoundWaves(
+                        settings = waveSettings,
+                        active = isListening || isSpeaking || loading,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(180.dp)
+                    )
+
+                    LazyColumn(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp),
+                        state = lazyListState,
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        items(
+                            items = messages,
+                            key = { it.timestamp }
+                        ) { message ->
+                            RaneMessageItem(message)
+                        }
+                    }
+
+                    Text(
+                        text = status,
+                        color = RaneCyan,
+                        fontSize = 12.sp,
+                        modifier = Modifier.padding(10.dp)
+                    )
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+
+                        RaneAttachmentPicker(
+                            onFileSelected = onFileSelected,
+                            onStatusChange = onStatusChange
+                        )
+
+                        OutlinedTextField(
+                            value = inputText,
+                            onValueChange = onInputChange,
+                            modifier = Modifier.weight(1f),
+                            placeholder = {
+                                Text("अपना संदेश लिखें...")
+                            },
+                            maxLines = 4
+                        )
+
+                        Spacer(
+                            modifier = Modifier.width(8.dp)
+                        )                      
+IconButton(
+    onClick = {
+        if (isListening) {
+            onListeningChange(false)
+            onStatusChange("माइक बंद है।")
+        } else {
+            onListeningChange(true)
+            onStatusChange("माइक शुरू हो रहा है...")
+        }
+    }
+) {
+    Text(
+        if (isListening) "🔴" else "🎤",
+        fontSize = 23.sp
+    )
+}
