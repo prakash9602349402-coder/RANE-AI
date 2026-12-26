@@ -1925,3 +1925,281 @@ fun RaneGestureStudio(
         )
     }
 }
+@Composable
+fun RaneAttachmentPicker(
+    onFileSelected: (Uri?) -> Unit,
+    onStatusChange: (String) -> Unit
+) {
+    var showMenu by remember {
+        mutableStateOf(false)
+    }
+
+    val photoLauncher =
+        rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.GetContent()
+        ) { uri ->
+            if (uri != null) {
+                onFileSelected(uri)
+                onStatusChange("Photo selected")
+            }
+        }
+
+    val galleryLauncher =
+        rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.GetContent()
+        ) { uri ->
+            if (uri != null) {
+                onFileSelected(uri)
+                onStatusChange("Gallery image selected")
+            }
+        }
+
+    val videoLauncher =
+        rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.GetContent()
+        ) { uri ->
+            if (uri != null) {
+                onFileSelected(uri)
+                onStatusChange("Video selected")
+            }
+        }
+
+    val fileLauncher =
+        rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.OpenDocument()
+        ) { uri ->
+            if (uri != null) {
+                onFileSelected(uri)
+                onStatusChange("File selected")
+            }
+        }
+
+    Box {
+        IconButton(
+            onClick = {
+                showMenu = true
+            }
+        ) {
+            Icon(
+                imageVector = Icons.Default.Add,
+                contentDescription = "Attachments",
+                tint = RaneCyan
+            )
+        }
+
+        DropdownMenu(
+            expanded = showMenu,
+            onDismissRequest = {
+                showMenu = false
+            }
+        ) {
+            DropdownMenuItem(
+                text = {
+                    Text("📷 Photo")
+                },
+                onClick = {
+                    showMenu = false
+                    photoLauncher.launch("image/*")
+                }
+            )
+
+            DropdownMenuItem(
+                text = {
+                    Text("🖼️ Gallery")
+                },
+                onClick = {
+                    showMenu = false
+                    galleryLauncher.launch("image/*")
+                }
+            )
+
+            DropdownMenuItem(
+                text = {
+                    Text("🎬 Video")
+                },
+                onClick = {
+                    showMenu = false
+                    videoLauncher.launch("video/*")
+                }
+            )
+
+            DropdownMenuItem(
+                text = {
+                    Text("📎 File")
+                },
+                onClick = {
+                    showMenu = false
+                    fileLauncher.launch(
+                        arrayOf("*/*")
+                    )
+                }
+            )
+        }
+    }
+}
+suspend fun requestRaneAI(
+    message: String,
+    userId: String,
+    conversationId: String
+): String {
+    return withContext(Dispatchers.IO) {
+        var connection: HttpURLConnection? = null
+
+        try {
+            val url = URL("$RANE_API/chat")
+
+            connection =
+                (url.openConnection() as HttpURLConnection).apply {
+                    requestMethod = "POST"
+                    connectTimeout = 20000
+                    readTimeout = 60000
+                    doOutput = true
+
+                    setRequestProperty(
+                        "Content-Type",
+                        "application/json; charset=UTF-8"
+                    )
+                    setRequestProperty(
+                        "Accept",
+                        "application/json"
+                    )
+                }
+
+            val requestData = JSONObject().apply {
+                put("message", message)
+                put("userId", userId)
+                put("conversationId", conversationId)
+            }
+
+            connection.outputStream.use { output ->
+                output.write(
+                    requestData.toString().toByteArray(
+                        Charsets.UTF_8
+                    )
+                )
+            }
+
+            val responseCode = connection.responseCode
+
+            val responseStream =
+                if (responseCode in 200..299) {
+                    connection.inputStream
+                } else {
+                    connection.errorStream
+                }
+
+            val responseText =
+                responseStream?.bufferedReader()?.use {
+                    it.readText()
+                }.orEmpty()
+
+            if (responseCode !in 200..299) {
+                throw Exception(
+                    "Server Error: $responseCode"
+                )
+            }
+
+            val responseJson =
+                JSONObject(responseText)
+
+            val reply = when {
+                responseJson.has("reply") ->
+                    responseJson.optString("reply")
+
+                responseJson.has("response") ->
+                    responseJson.optString("response")
+
+                responseJson.has("message") ->
+                    responseJson.optString("message")
+
+                responseJson.has("content") ->
+                    responseJson.optString("content")
+
+                else -> ""
+            }
+
+            if (reply.isBlank()) {
+                throw Exception(
+                    "AI से खाली जवाब मिला।"
+                )
+            }
+
+            reply
+
+        } catch (error: Exception) {
+            throw Exception(
+                error.message ?: "AI connection failed"
+            )
+        } finally {
+            connection?.disconnect()
+        }
+    }
+}
+fun cleanRaneSpeechText(text: String): String {
+    return text
+        .replace(Regex("[\\p{So}\\p{Cn}]"), " ")
+        .replace(Regex("[*_#`~]"), " ")
+        .replace(Regex("\\s+"), " ")
+        .trim()
+}
+
+fun createRaneConversationTitle(
+    message: String
+): String {
+    val cleanTitle = message
+        .replace(Regex("\\s+"), " ")
+        .trim()
+
+    return if (cleanTitle.length > 35) {
+        cleanTitle.take(35) + "..."
+    } else {
+        cleanTitle.ifBlank { "New Conversation" }
+    }
+}
+
+fun createRaneUserId(): String {
+    return "user_" + UUID.randomUUID().toString()
+}
+
+fun createRaneConversationId(): String {
+    return "chat_" + UUID.randomUUID().toString()
+}
+
+fun formatRaneTimestamp(
+    timestamp: Long
+): String {
+    return SimpleDateFormat(
+        "dd MMM yyyy, hh:mm a",
+        Locale.getDefault()
+    ).format(Date(timestamp))
+}
+
+fun getRaneFileName(
+    context: Context,
+    uri: Uri
+): String {
+    var fileName = "Selected File"
+
+    val cursor = context.contentResolver.query(
+        uri,
+        null,
+        null,
+        null,
+        null
+    )
+
+    cursor?.use {
+        if (it.moveToFirst()) {
+            val nameIndex = it.getColumnIndex(
+                OpenableColumns.DISPLAY_NAME
+            )
+
+            if (nameIndex >= 0) {
+                fileName = it.getString(nameIndex)
+                    ?: fileName
+            }
+        }
+    }
+
+    return fileName
+}
