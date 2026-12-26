@@ -1658,3 +1658,163 @@ fun HistoryStudio(
             }
 
         } else {
+LazyColumn(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+
+                items(
+                    items = history,
+                    key = { it.id }
+                ) { conversation ->
+
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                selectedConversation = conversation
+                                onConversationSelect(conversation.id)
+                            },
+                        colors = CardDefaults.cardColors(
+                            containerColor = RaneCard
+                        )
+                    ) {
+
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(14.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+
+                            Column(
+                                modifier = Modifier.weight(1f)
+                            ) {
+
+                                Text(
+                                    conversation.title,
+                                    color = Color.White,
+                                    fontWeight = FontWeight.Bold
+                                )
+
+                                Text(
+                                    "ID: ${conversation.id}",
+                                    color = Color.Gray,
+                                    fontSize = 11.sp
+                                )
+                            }
+
+                            IconButton(
+                                onClick = {
+                                    selectedConversation = conversation
+                                    showDeleteDialog = true
+                                }
+                            ) {
+                                Text("🗑️")
+                            }
+                        }
+                    }
+                }
+            }
+
+            OutlinedButton(
+                onClick = {
+                    showDeleteDialog = true
+                    selectedConversation = null
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("सभी History हटाएँ")
+            }
+        }
+    }
+
+    if (showDeleteDialog) {
+
+        AlertDialog(
+            onDismissRequest = {
+                showDeleteDialog = false
+            },
+            title = {
+                Text("History हटाएँ?")
+            },
+            text = {
+                Text(
+                    if (selectedConversation == null) {
+                        "क्या आप पूरी बातचीत सूची हटाना चाहते हैं?"
+                    } else {
+                        "क्या आप यह बातचीत हटाना चाहते हैं?"
+                    }
+                )
+            },
+            confirmButton = {
+
+                TextButton(
+                    onClick = {
+
+                        val updatedHistory =
+                            if (selectedConversation == null) {
+                                emptyList()
+                            } else {
+                                history.filter {
+                                    it.id != selectedConversation?.id
+                                }
+                            }
+
+                        onHistoryChange(updatedHistory)
+
+                        selectedConversation = null
+                        showDeleteDialog = false
+                    }
+                ) {
+                    Text("हटाएँ")
+                }
+            },
+            dismissButton = {
+
+                TextButton(
+                    onClick = {
+                        showDeleteDialog = false
+                    }
+                ) {
+                    Text("रद्द करें")
+                }
+            }
+        )
+    }
+}
+data class RaneGestureSpec(
+    val group: String,
+    val gesture: String,
+    val action: String
+)
+
+private val raneGestureSpecs = listOf(
+    RaneGestureSpec("हाथ", "👍", "Like / पसंद / स्वीकृति"),
+    RaneGestureSpec("हाथ", "👋", "अस्वीकार / Reject"),
+    RaneGestureSpec("हाथ", "✋", "R@NE AI सक्रिय करें"),
+    RaneGestureSpec("हाथ", "✊", "वर्तमान क्रिया रोकें / Pause"),
+    RaneGestureSpec("हाथ", "✌️", "अगला विकल्प"),
+    RaneGestureSpec("हाथ", "☝️", "विकल्प की ओर संकेत"),
+    RaneGestureSpec("हाथ", "👌", "पुष्टि / Confirm"),
+    RaneGestureSpec("हाथ", "🤏", "Click / Select"),
+    RaneGestureSpec("हाथ", "🤘", "Voice Assistant सक्रिय करें"),
+    RaneGestureSpec("हाथ", "🖐️", "Control Center खोलें"),
+    RaneGestureSpec("हाथ", "👉", "अगला पैनल"),
+    RaneGestureSpec("हाथ", "👈", "पिछला पैनल"),
+    RaneGestureSpec("हाथ", "👇", "नीचे स्क्रॉल"),
+    RaneGestureSpec("हाथ", "☝️⬆️", "ऊपर स्क्रॉल"),
+    RaneGestureSpec("सिर", "सिर ऊपर/नीचे", "हाँ / Yes"),
+    RaneGestureSpec("सिर", "सिर दाएँ/बाएँ", "नहीं / No"),
+    RaneGestureSpec("आँख", "दाएँ देखना", "अगली स्क्रीन"),
+    RaneGestureSpec("आँख", "बाएँ देखना", "पिछली स्क्रीन"),
+    RaneGestureSpec("आँख", "ऊपर देखना", "Search Board खोलें"),
+    RaneGestureSpec("आँख", "एक आँख झपकना", "Screenshot"),
+    RaneGestureSpec("आँख", "दोनों आँखें बंद", "Device Lock"),
+    RaneGestureSpec("होंठ", "दाएँ होंठ", "सामान्य हाँ"),
+    RaneGestureSpec("होंठ", "बाएँ होंठ", "सामान्य नहीं"),
+    RaneGestureSpec("होंठ", "Pout", "बहुत ज़्यादा पसंद"),
+    RaneGestureSpec("होंठ", "होंठ काटना", "लगभग हाँ"),
+    RaneGestureSpec("जीभ", "जीभ बाहर", "आश्चर्य / चौंकना"),
+    RaneGestureSpec("जीभ", "जीभ बाहर + Undo अनुरोध", "Cancel / Undo शुरू; पहले पुष्टि पूछें")
+)
