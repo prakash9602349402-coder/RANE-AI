@@ -914,8 +914,8 @@ engine?.setLanguage(selectedLocale)
                     TextToSpeech.LANG_NOT_SUPPORTED
                 ) {
                     
-textToSpeech.setPitch(profile.voicePitch)
-textToSpeech.setSpeechRate(profile.voiceSpeed)
+engine?.setPitch(profile.voicePitch)
+engine?.setSpeechRate(profile.voiceSpeed)
 
                     ready = true
                     onReadyChange(true)
