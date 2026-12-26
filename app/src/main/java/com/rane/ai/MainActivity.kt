@@ -1495,3 +1495,166 @@ fun WaveStudio(
         }
     }
 }
+@Composable
+fun HorizontalSoundWaves(
+    settings: WaveSettings,
+    active: Boolean,
+    modifier: Modifier = Modifier.height(220.dp)
+) {
+
+    val infiniteTransition = rememberInfiniteTransition(
+        label = "RaneWaveAnimation"
+    )
+
+    val phase by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = (2f * Math.PI).toFloat(),
+        animationSpec = infiniteRepeatable(
+            animation = tween(
+                durationMillis = (2500 / settings.speed)
+                    .toInt()
+                    .coerceAtLeast(300),
+                easing = LinearEasing
+            )
+        ),
+        label = "RaneWavePhase"
+    )
+
+    Canvas(
+        modifier = modifier
+    ) {
+
+        if (!settings.enabled) {
+            return@Canvas
+        }
+
+        val centerY = size.height / 2f
+        val width = size.width
+
+        val amplitude = if (active) {
+            35f * settings.intensity
+        } else {
+            8f
+        }
+
+        val colors = listOf(
+            settings.color,
+            settings.secondaryColor,
+            settings.color.copy(alpha = 0.55f)
+        )
+
+        colors.forEachIndexed { index, color ->
+
+            val path = Path()
+
+            val offset = index * 1.2f
+
+            for (x in 0..width.toInt() step 3) {
+
+                val normalizedX = x / width
+
+                val envelope = kotlin.math.sin(
+                    normalizedX * Math.PI
+                ).toFloat()
+
+                val wave = kotlin.math.sin(
+                    normalizedX * 12.0 +
+                        phase +
+                        offset
+                ).toFloat()
+
+                val secondaryWave = kotlin.math.sin(
+                    normalizedX * 24.0 -
+                        phase * 0.6f
+                ).toFloat()
+
+                val y = centerY +
+                    (wave * 0.75f + secondaryWave * 0.25f) *
+                    amplitude *
+                    envelope
+
+                if (x == 0) {
+                    path.moveTo(x.toFloat(), y)
+                } else {
+                    path.lineTo(x.toFloat(), y)
+                }
+            }
+
+            drawPath(
+                path = path,
+                color = color,
+                style = androidx.compose.ui.graphics.drawscope.Stroke(
+                    width = 2.5f + index
+                )
+            )
+        }
+    }
+}
+@Composable
+fun HistoryStudio(
+    history: List<RaneConversation>,
+    onBack: () -> Unit,
+    onHistoryChange: (List<RaneConversation>) -> Unit = {},
+    onConversationSelect: (String) -> Unit = {}
+) {
+
+    var showDeleteDialog by remember {
+        mutableStateOf(false)
+    }
+
+    var selectedConversation by remember {
+        mutableStateOf<RaneConversation?>(null)
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(RaneBackground)
+            .padding(16.dp)
+    ) {
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+
+            TextButton(onClick = onBack) {
+                Text("← वापस")
+            }
+
+            Spacer(modifier = Modifier.weight(1f))
+
+            Text(
+                "HISTORY STUDIO",
+                color = RaneCyan,
+                fontWeight = FontWeight.Bold
+            )
+        }
+
+        Spacer(modifier = Modifier.height(20.dp))
+
+        Text(
+            "आपकी पुरानी बातचीत",
+            color = Color.White,
+            fontSize = 20.sp,
+            fontWeight = FontWeight.Bold
+        )
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        if (history.isEmpty()) {
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                contentAlignment = Alignment.Center
+            ) {
+
+                Text(
+                    "अभी कोई पुरानी बातचीत उपलब्ध नहीं है।",
+                    color = Color.Gray
+                )
+            }
+
+        } else {
