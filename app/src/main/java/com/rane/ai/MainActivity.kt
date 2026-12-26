@@ -282,4 +282,108 @@ DisposableEffect(Unit) {
     LaunchedEffect(Unit) {
         status = "R@NE AI तैयार है"
     }
-
+MaterialTheme(
+        colorScheme = darkColorScheme(
+            primary = RanePurple,
+            secondary = RaneCyan,
+            background = RaneBackground,
+            surface = RaneCard,
+            onPrimary = Color.White,
+            onBackground = Color.White,
+            onSurface = Color.White
+        )
+    ) {
+        Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = RaneBackground
+        ) {
+            RaneTextToSpeech(
+    context = context,
+    profile = avatarProfile,
+    voiceEnabled = voiceEnabled,
+    onSpeakingChange = { isSpeaking = it },
+    onStatusChange = { status = it },
+    onTtsChange = { tts = it },
+    onReadyChange = { ttsReady = it }
+)
+            RaneMainContent(
+                context = context,
+                scope = scope,
+                currentScreen = currentScreen,
+                onScreenChange = {
+                    currentScreen = it
+                },
+                userId = userId,
+                onUserIdChange = {
+                    userId = it
+                },
+                conversationId = conversationId,
+                onConversationIdChange = {
+                    conversationId = it
+                },
+                messages = messages,
+                inputText = inputText,
+                onInputChange = {
+                    inputText = it
+                },
+                loading = loading,
+                onLoadingChange = {
+                    loading = it
+                },
+                status = status,
+                onStatusChange = {
+                    status = it
+                },
+                avatarProfile = avatarProfile,
+                onAvatarChange = {
+                    avatarProfile = it
+                },
+                waveSettings = waveSettings,
+                onWaveSettingsChange = {
+                    waveSettings = it
+                },
+                isListening = isListening,
+                onListeningChange = {
+                    isListening = it
+                },
+                isSpeaking = isSpeaking,
+                onSpeakingChange = {
+                    isSpeaking = it
+                },
+                voiceEnabled = voiceEnabled,
+                onVoiceEnabledChange = {
+                    voiceEnabled = it
+                },
+                showAttachmentMenu = showAttachmentMenu,
+                onAttachmentMenuChange = {
+                    showAttachmentMenu = it
+                },
+                selectedFileUri = selectedFileUri,
+                onFileSelected = {
+                    selectedFileUri = it
+                },
+                recognizer = recognizer,
+                onRecognizerChange = {
+                    recognizer = it
+                },
+                speechText = speechText,
+                onSpeechTextChange = {
+                    speechText = it
+                },
+                tts = tts,
+                onTtsChange = {
+                    tts = it
+                },
+                ttsReady = ttsReady,
+                onTtsReadyChange = {
+                    ttsReady = it
+                },
+                history = history,
+                onHistoryChange = {
+                    history = it
+                },
+                lazyListState = lazyListState
+            )
+        }
+    }
+}
