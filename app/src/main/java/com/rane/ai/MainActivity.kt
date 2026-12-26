@@ -83,7 +83,6 @@ data class WaveSettings(
     val intensity: Float = 1f,
     val enabled: Boolean = true
 )
-
 data class RaneConversation(
     val id: String,
     val title: String,
@@ -1023,4 +1022,35 @@ data class BuiltInAvatar(
     val gender: String,
     val ageGroup: String,
     val emoji: String
+)
+val builtInAvatars = listOf(
+
+    BuiltInAvatar("PICASSU", "Robot", "Male", "Young Adult", "🤖"),
+    BuiltInAvatar("ROBO-X", "Robot", "Male", "Child", "🦾"),
+    BuiltInAvatar("ROBO-GIRL", "Robot", "Female", "Young Adult", "🤖"),
+    BuiltInAvatar("ROBO-ELDER", "Robot", "Male", "Elderly", "🧓"),
+
+    BuiltInAvatar("HUMAN-1", "Human", "Male", "Young Adult", "👨"),
+    BuiltInAvatar("HUMAN-2", "Human", "Female", "Young Adult", "👩"),
+    BuiltInAvatar("HUMAN-3", "Human", "Male", "Child", "👦"),
+    BuiltInAvatar("HUMAN-4", "Human", "Female", "Child", "👧"),
+    BuiltInAvatar("HUMAN-5", "Human", "Male", "Elderly", "👴"),
+    BuiltInAvatar("HUMAN-6", "Human", "Female", "Elderly", "👵"),
+
+    BuiltInAvatar("HYBRID-1", "Hybrid", "Male", "Young Adult", "🧑‍🚀"),
+    BuiltInAvatar("HYBRID-2", "Hybrid", "Female", "Young Adult", "👩‍🚀"),
+    BuiltInAvatar("HYBRID-3", "Hybrid", "Male", "Child", "🤖"),
+    BuiltInAvatar("HYBRID-4", "Hybrid", "Female", "Child", "🤖"),
+    BuiltInAvatar("HYBRID-5", "Hybrid", "Male", "Elderly", "🧔"),
+    BuiltInAvatar("HYBRID-6", "Hybrid", "Female", "Elderly", "👩‍🦳"),
+
+    BuiltInAvatar("CARTOON-1", "Cartoon", "Male", "Young Adult", "🧑"),
+    BuiltInAvatar("CARTOON-2", "Cartoon", "Female", "Young Adult", "👩"),
+    BuiltInAvatar("CARTOON-3", "Cartoon", "Male", "Child", "👦"),
+    BuiltInAvatar("CARTOON-4", "Cartoon", "Female", "Child", "👧"),
+    BuiltInAvatar("CARTOON-5", "Cartoon", "Male", "Elderly", "👴"),
+    BuiltInAvatar("CARTOON-6", "Cartoon", "Female", "Elderly", "👵"),
+
+    BuiltInAvatar("HYBRID-7", "Hybrid", "Male", "Young Adult", "🦾"),
+    BuiltInAvatar("HYBRID-8", "Hybrid", "Female", "Young Adult", "🦿")
 )
