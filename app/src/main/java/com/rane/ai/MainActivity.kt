@@ -859,3 +859,168 @@ fun RaneSpeechRecognition(
         }
     }
 }
+@Composable
+fun RaneTextToSpeech(
+    context: Context,
+    profile: AvatarProfile,
+    voiceEnabled: Boolean,
+    onSpeakingChange: (Boolean) -> Unit,
+    onStatusChange: (String) -> Unit,
+    onTtsChange: (TextToSpeech?) -> Unit,
+    onReadyChange: (Boolean) -> Unit
+) {
+
+    var ttsInstance by remember {
+        mutableStateOf<TextToSpeech?>(null)
+    }
+
+    var ready by remember {
+        mutableStateOf(false)
+    }
+DisposableEffect(context, profile.language) {
+
+        var engine: TextToSpeech? = null
+
+        val textToSpeech = TextToSpeech(context) { result ->
+
+            if (result == TextToSpeech.SUCCESS) {
+
+                val selectedLocale = when (
+    profile.language.lowercase()
+) {
+    "hindi" -> Locale("hi", "IN")
+    "english" -> Locale("en", "IN")
+    "marwari" -> Locale("mwr", "IN")
+    "rajasthani" -> Locale("raj", "IN")
+    "marathi" -> Locale("mr", "IN")
+    "gujarati" -> Locale("gu", "IN")
+    "punjabi" -> Locale("pa", "IN")
+    "bengali" -> Locale("bn", "IN")
+    "tamil" -> Locale("ta", "IN")
+    "telugu" -> Locale("te", "IN")
+    "kannada" -> Locale("kn", "IN")
+    "malayalam" -> Locale("ml", "IN")
+    "odia" -> Locale("or", "IN")
+    "assamese" -> Locale("as", "IN")
+    else -> Locale("hi", "IN")
+}
+val languageResult =
+    textToSpeech.setLanguage(selectedLocale)
+
+                if (
+                    languageResult !=
+                    TextToSpeech.LANG_MISSING_DATA &&
+                    languageResult !=
+                    TextToSpeech.LANG_NOT_SUPPORTED
+                ) {
+                    
+textToSpeech.setPitch(profile.voicePitch)
+textToSpeech.setSpeechRate(profile.voiceSpeed)
+
+                    ready = true
+                    onReadyChange(true)
+
+                    onStatusChange("PICASSU की आवाज़ तैयार है।")
+
+                } else {
+onStatusChange(
+    "${profile.language} Voice Data उपलब्ध नहीं है।"
+)
+                }
+
+            } else {
+
+                onReadyChange(false)
+
+                onStatusChange(
+                    "Text-to-Speech शुरू नहीं हो पाया।"
+                )
+            }
+        }
+
+        engine = textToSpeech
+        ttsInstance = textToSpeech
+
+        onTtsChange(textToSpeech)
+
+        textToSpeech.setOnUtteranceProgressListener(
+            object : android.speech.tts.UtteranceProgressListener() {
+
+                override fun onStart(utteranceId: String?) {
+                    onSpeakingChange(true)
+                }
+
+                override fun onDone(utteranceId: String?) {
+                    onSpeakingChange(false)
+                }
+
+                override fun onError(utteranceId: String?) {
+                    onSpeakingChange(false)
+                    onStatusChange("आवाज़ सुनाने में समस्या हुई।")
+                }
+            }
+        )
+
+        onDispose {
+
+            textToSpeech.stop()
+            textToSpeech.shutdown()
+
+            ttsInstance = null
+            ready = false
+
+            onTtsChange(null)
+            onReadyChange(false)
+            onSpeakingChange(false)
+        }
+    }
+
+    LaunchedEffect(
+    profile.voicePitch,
+    profile.voiceSpeed,
+    ready,
+    voiceEnabled
+) {
+    if (ready) {
+        ttsInstance?.setPitch(profile.voicePitch)
+        ttsInstance?.setSpeechRate(profile.voiceSpeed)
+
+        if (!voiceEnabled) {
+            ttsInstance?.stop()
+            onSpeakingChange(false)
+        }
+    }
+    }
+}
+
+fun speakRaneAI(
+    tts: TextToSpeech?,
+    text: String,
+    enabled: Boolean,
+    ready: Boolean
+) {
+
+    if (!enabled || !ready || text.isBlank()) {
+        return
+    }
+
+    val cleanText = cleanRaneSpeechText(text)
+
+    if (cleanText.isBlank()) {
+        return
+    }
+
+    tts?.speak(
+        cleanText,
+        TextToSpeech.QUEUE_FLUSH,
+        null,
+        "RANE_AI_RESPONSE"
+    )
+}
+data class BuiltInAvatar(
+    val name: String,
+    val type: String,
+    val gender: String,
+    val ageGroup: String,
+    val emoji: String
+)
