@@ -905,7 +905,7 @@ DisposableEffect(context, profile.language) {
     else -> Locale("hi", "IN")
 }
 val languageResult =
-    textToSpeech.setLanguage(selectedLocale)
+engine?.setLanguage(selectedLocale)
 
                 if (
                     languageResult !=
