@@ -1818,3 +1818,110 @@ private val raneGestureSpecs = listOf(
     RaneGestureSpec("जीभ", "जीभ बाहर", "आश्चर्य / चौंकना"),
     RaneGestureSpec("जीभ", "जीभ बाहर + Undo अनुरोध", "Cancel / Undo शुरू; पहले पुष्टि पूछें")
 )
+@Composable
+fun RaneGestureStudio(
+    onBack: () -> Unit
+) {
+    var gestureLock by remember { mutableStateOf(true) }
+    var sensitivity by remember { mutableFloatStateOf(0.65f) }
+    var calibrationDone by remember { mutableStateOf(false) }
+    var customGestureName by remember { mutableStateOf("") }
+    var customGestureAction by remember { mutableStateOf("") }
+    var selectedGroup by remember { mutableStateOf("सभी") }
+    val groups = listOf("सभी", "हाथ", "सिर", "आँख", "होंठ", "जीभ")
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(RaneBackground)
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = onBack) { Text("← वापस") }
+            Spacer(Modifier.weight(1f))
+            Text("GESTURE STUDIO", color = RaneCyan, fontWeight = FontWeight.Bold)
+        }
+        Text(
+            "Gesture Controls",
+            color = Color.White,
+            fontSize = 21.sp,
+            fontWeight = FontWeight.Bold
+        )
+        Text(
+            "कुल 27 निर्धारित क्रियाएँ",
+            color = RaneCyan,
+            modifier = Modifier.padding(top = 4.dp, bottom = 12.dp)
+        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Gesture Lock", color = Color.White)
+                Text("बंद रहने पर इशारों से कोई कमांड नहीं चलेगी।", color = Color.Gray, fontSize = 12.sp)
+            }
+            Switch(checked = gestureLock, onCheckedChange = { gestureLock = it })
+        }
+        Text("Sensitivity: ${(sensitivity * 100).toInt()}%", color = RaneCyan)
+        Slider(value = sensitivity, onValueChange = { sensitivity = it }, valueRange = 0.1f..1f)
+        OutlinedButton(
+            onClick = { calibrationDone = true },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(if (calibrationDone) "Calibration अनुरोध दर्ज" else "Gesture Calibration")
+        }
+        Text(
+            "नोट: यह सूची और नियंत्रण UI है। वास्तविक कैमरा पहचान के लिए MediaPipe Tasks, CameraX और मॉडल फ़ाइलें जोड़ना आवश्यक है; इस स्क्रीन से अभी कैमरा पहचान सक्रिय नहीं होती।",
+            color = Color(0xFFFFC66D),
+            fontSize = 12.sp,
+            modifier = Modifier.padding(vertical = 10.dp)
+        )
+        Text("Custom Gesture", color = RaneCyan, fontWeight = FontWeight.Bold)
+        OutlinedTextField(
+            value = customGestureName,
+            onValueChange = { customGestureName = it },
+            label = { Text("इशारे का नाम") },
+            modifier = Modifier.fillMaxWidth()
+        )
+        OutlinedTextField(
+            value = customGestureAction,
+            onValueChange = { customGestureAction = it },
+            label = { Text("इसका काम") },
+            modifier = Modifier.fillMaxWidth()
+        )
+        Text("आपका कस्टम इशारा इस स्क्रीन में अभी सहेजा नहीं जाता।", color = Color.Gray, fontSize = 11.sp)
+        Spacer(Modifier.height(12.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            groups.forEach { group ->
+                FilterChip(
+                    selected = selectedGroup == group,
+                    onClick = { selectedGroup = group },
+                    label = { Text(group) }
+                )
+            }
+        }
+        val shown = if (selectedGroup == "सभी") raneGestureSpecs
+            else raneGestureSpecs.filter { it.group == selectedGroup }
+        shown.forEach { spec ->
+            Card(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                colors = CardDefaults.cardColors(containerColor = RaneCard)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(spec.gesture, color = Color.White, fontSize = 22.sp, modifier = Modifier.width(82.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(spec.group, color = RaneCyan, fontSize = 11.sp)
+                        Text(spec.action, color = Color.White, fontSize = 13.sp)
+                    }
+                }
+            }
+        }
+        Text(
+            "सुरक्षा: जीभ बाहर निकालकर Cancel/Undo शुरू करने पर R@NE AI पहले पूछेगा: ‘क्या यह कमांड गलती से सक्रिय हुआ?’ पुष्टि मिलने के बाद ही Undo होगा।",
+            color = Color.White,
+            fontSize = 12.sp,
+            modifier = Modifier.padding(top = 12.dp, bottom = 24.dp)
+        )
+    }
+}
