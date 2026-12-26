@@ -64,4 +64,110 @@ data class RaneMessage(
     val content: String,
     val timestamp: Long = System.currentTimeMillis()
 )
+data class AvatarProfile(
+    val name: String = "PICASSU",
+    val type: String = "Robot",
+    val gender: String = "Male",
+    val ageGroup: String = "Young Adult",
+    val personality: String = "Serious",
+    val language: String = "Hindi",
+    val voicePitch: Float = 0.75f,
+    val voiceSpeed: Float = 0.90f
+)
+
+data class WaveSettings(
+    val color: Color = RaneCyan,
+    val secondaryColor: Color = RanePurple,
+    val height: Float = 220f,
+    val speed: Float = 1f,
+    val intensity: Float = 1f,
+    val enabled: Boolean = true
+)
+
+data class RaneConversation(
+    val id: String,
+    val title: String,
+    val updatedAt: Long = System.currentTimeMillis()
+)
+
+enum class RaneScreen {
+    CHAT,
+    AVATAR_STUDIO,
+    WAVE_STUDIO,
+    HISTORY_STUDIO,
+    GESTURE_STUDIO
+}
+
+@Composable
+fun RaneMessageItem(message: RaneMessage) {
+
+    val isUser = message.role == "user"
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 3.dp),
+        horizontalArrangement = if (isUser) {
+            Arrangement.End
+        } else {
+            Arrangement.Start
+        }
+    ) {
+
+        Card(
+            modifier = Modifier.widthIn(max = 320.dp),
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(
+                containerColor = if (isUser) {
+                    RanePurple
+                } else {
+                    RaneCard
+                }
+            )
+        ) {
+
+            Column(
+                modifier = Modifier.padding(12.dp)
+            ) {
+
+                Text(
+                    text = if (isUser) {
+                        "आप"
+                    } else {
+                        "R@NE AI"
+                    },
+                    color = RaneCyan,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold
+                )
+
+                Spacer(
+                    modifier = Modifier.height(5.dp)
+                )
+
+                Text(
+                    text = message.content,
+                    color = Color.White,
+                    fontSize = 15.sp
+                )
+            }
+        }
+    }
+}
+class MainActivity : ComponentActivity() {
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        window.statusBarColor =
+            android.graphics.Color.rgb(16, 19, 28)
+
+        window.navigationBarColor =
+            android.graphics.Color.rgb(16, 19, 28)
+
+        setContent {
+            RaneAIApp()
+        }
+    }
+}
 
