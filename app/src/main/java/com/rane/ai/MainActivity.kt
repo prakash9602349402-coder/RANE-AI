@@ -1255,3 +1255,243 @@ fun AvatarStudio(
         )
     }
 }
+@Composable
+fun RaneOptionSelector(
+    label: String,
+    selected: String,
+    options: List<String>,
+    onSelected: (String) -> Unit
+) {
+
+    var expanded by remember {
+        mutableStateOf(false)
+    }
+
+    Box(
+        modifier = Modifier.fillMaxWidth()
+    ) {
+
+        OutlinedButton(
+            onClick = {
+                expanded = true
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("$label: $selected")
+        }
+
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = {
+                expanded = false
+            }
+        ) {
+
+            options.forEach { option ->
+
+                DropdownMenuItem(
+                    text = {
+                        Text(option)
+                    },
+                    onClick = {
+                        onSelected(option)
+                        expanded = false
+                    }
+                )
+            }
+        }
+    }
+}
+@Composable
+fun WaveStudio(
+    settings: WaveSettings,
+    onSettingsChange: (WaveSettings) -> Unit,
+    onBack: () -> Unit
+) {
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(RaneBackground)
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+
+            TextButton(onClick = onBack) {
+                Text("← वापस")
+            }
+
+            Spacer(modifier = Modifier.weight(1f))
+
+            Text(
+                "WAVE STUDIO",
+                color = RaneCyan,
+                fontWeight = FontWeight.Bold
+            )
+        }
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        HorizontalSoundWaves(
+            settings = settings,
+            active = true,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(220.dp)
+        )
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+
+            Text(
+                "Animated Waves",
+                color = Color.White
+            )
+
+            Spacer(modifier = Modifier.weight(1f))
+
+            Switch(
+                checked = settings.enabled,
+                onCheckedChange = {
+                    onSettingsChange(
+                        settings.copy(enabled = it)
+                    )
+                }
+            )
+        }
+
+        Text(
+            "Wave Speed",
+            color = RaneCyan
+        )
+
+        Slider(
+            value = settings.speed,
+            onValueChange = {
+                onSettingsChange(
+                    settings.copy(speed = it)
+                )
+            },
+            valueRange = 0.2f..3f
+        )
+
+        Text(
+            "Wave Intensity",
+            color = RaneCyan
+        )
+
+        Slider(
+            value = settings.intensity,
+            onValueChange = {
+                onSettingsChange(
+                    settings.copy(intensity = it)
+                )
+            },
+            valueRange = 0.2f..2f
+        )
+
+        Text(
+            "Wave Height",
+            color = RaneCyan
+        )
+
+        Slider(
+            value = settings.height,
+            onValueChange = {
+                onSettingsChange(
+                    settings.copy(height = it)
+                )
+            },
+            valueRange = 100f..300f
+        )
+
+        Text(
+            "Wave Colors",
+            color = RaneCyan
+        )
+
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+
+            listOf(
+                Color(0xFF35D6E8),
+                Color(0xFF6745AC),
+                Color(0xFF00E676),
+                Color(0xFFFF9800),
+                Color(0xFFFF4081),
+                Color.White
+            ).forEach { color ->
+
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(CircleShape)
+                        .background(color)
+                        .border(
+                            width = if (settings.color == color) 3.dp else 1.dp,
+                            color = Color.White,
+                            shape = CircleShape
+                        )
+                        .clickable {
+                            onSettingsChange(
+                                settings.copy(color = color)
+                            )
+                        }
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Text(
+            "Secondary Color",
+            color = RaneCyan
+        )
+
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+
+            listOf(
+                Color(0xFF6745AC),
+                Color(0xFF35D6E8),
+                Color(0xFFFF4081),
+                Color(0xFFFFC107),
+                Color(0xFF00E676)
+            ).forEach { color ->
+
+                Box(
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clip(CircleShape)
+                        .background(color)
+                        .border(
+                            width = if (
+                                settings.secondaryColor == color
+                            ) 3.dp else 1.dp,
+                            color = Color.White,
+                            shape = CircleShape
+                        )
+                        .clickable {
+                            onSettingsChange(
+                                settings.copy(
+                                    secondaryColor = color
+                                )
+                            )
+                        }
+                )
+            }
+        }
+    }
+}
