@@ -578,3 +578,133 @@ IconButton(
         fontSize = 23.sp
     )
 }
+Button(
+                            onClick = {
+                                val text = inputText.trim()
+
+                                if (
+                                    text.isNotEmpty() &&
+                                    !loading &&
+                                    userId.isNotBlank() &&
+                                    conversationId.isNotBlank()
+                                ) {
+                                    onLoadingChange(true)
+
+                                    messages.add(
+                                        RaneMessage(
+                                            role = "user",
+                                            content = text
+                                        )
+                                    )
+
+                                    onInputChange("")
+
+                                    scope.launch {
+                                
+                                   onStatusChange(
+                                            "R@NE AI जवाब तैयार कर रहा है..."
+                                        )
+
+                                        try {
+                                            val reply = requestRaneAI(
+                                                userId = userId,
+                                                conversationId = conversationId,
+                                                message = text
+                                            )
+
+                                            messages.add(
+                                                RaneMessage(
+                                                    role = "assistant",
+                                                    content = reply
+                                                )
+                                            )
+                                       speakRaneAI(
+    tts = tts,
+    text = reply,
+    enabled = voiceEnabled,
+    ready = ttsReady
+)
+                                        onStatusChange(
+                                                "R@NE AI तैयार है"
+                                            )
+
+                                        } catch (e: Exception) {
+                                            onStatusChange(
+                                                "जवाब प्राप्त नहीं हुआ: ${
+                                                    e.message ?: "नेटवर्क समस्या"
+                                                }"
+                                            )
+                                        } finally {
+                                            onLoadingChange(false)
+                                        }
+                                    }
+                                } else if (
+                                    userId.isBlank() ||
+                                    conversationId.isBlank()
+                                ) {
+                                    onStatusChange(
+                                        "चैट तैयार हो रही है, कृपया प्रतीक्षा करें।"
+                                    )
+                                }
+                            },
+                            enabled = inputText.isNotBlank() && !loading
+                        ) {
+                            Text("भेजें")
+                        }
+                    }
+                }
+            }
+
+            RaneScreen.AVATAR_STUDIO -> {
+                AvatarStudio(
+                    profile = avatarProfile,
+                    onProfileChange = onAvatarChange,
+                    onBack = {
+                        onScreenChange(RaneScreen.CHAT)
+                    }
+                )
+            }
+
+            RaneScreen.WAVE_STUDIO -> {
+                WaveStudio(
+                    settings = waveSettings,
+                    onSettingsChange = onWaveSettingsChange,
+                    onBack = {
+                        onScreenChange(RaneScreen.CHAT)
+                    }
+                )
+            }
+
+            RaneScreen.HISTORY_STUDIO -> {
+                HistoryStudio(
+                    history = history,
+                    onBack = {
+                        onScreenChange(RaneScreen.CHAT)
+                    },
+                    onHistoryChange = onHistoryChange,
+                    onConversationSelect = { selectedId ->
+                        onConversationIdChange(selectedId)
+                        onStatusChange("बातचीत चुनी गई: $selectedId")
+                        onScreenChange(RaneScreen.CHAT)
+                    }
+                )
+            }
+
+            RaneScreen.GESTURE_STUDIO -> {
+                RaneGestureStudio(
+                    onBack = {
+                        onScreenChange(RaneScreen.CHAT)
+                    }
+                )
+            }
+        }
+    }
+
+    LaunchedEffect(messages.size) {
+        if (messages.isNotEmpty()) {
+            lazyListState.animateScrollToItem(
+                messages.lastIndex
+            )
+        }
+    }
+}
