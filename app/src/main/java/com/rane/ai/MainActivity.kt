@@ -814,4 +814,143 @@ fun RaneMainContent(
                 .padding(14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            
+     Text(
+                text = "R@NE AI",
+                color = RaneCyan,
+                fontSize = 22.sp,
+                fontWeight = FontWeight.Bold
+            )
+
+            Spacer(modifier = Modifier.weight(1f))
+
+            IconButton(
+                onClick = {
+                    RaneSoundEngine.play(context, RaneSoundType.TOUCH, soundSettings, isSpeaking)
+                    triggerHackingScan()
+                    onScreenChange(RaneScreen.HISTORY_STUDIO)
+                }
+            ) {
+                Text("📚", fontSize = 22.sp)
+            }
+
+            IconButton(
+                onClick = {
+                    RaneSoundEngine.play(context, RaneSoundType.TOUCH, soundSettings, isSpeaking)
+                    triggerHackingScan()
+                    onScreenChange(RaneScreen.AVATAR_STUDIO)
+                }
+            ) {
+                Text("🤖", fontSize = 22.sp)
+            }
+
+            IconButton(
+                onClick = {
+                    RaneSoundEngine.play(context, RaneSoundType.TOUCH, soundSettings, isSpeaking)
+                    triggerHackingScan()
+                    onScreenChange(RaneScreen.WAVE_STUDIO)
+                }
+            ) {
+                Text("〰️", fontSize = 22.sp)
+            }
+
+            IconButton(
+                onClick = {
+                    RaneSoundEngine.play(context, RaneSoundType.TOUCH, soundSettings, isSpeaking)
+                    triggerHackingScan()
+                    onScreenChange(RaneScreen.GESTURE_STUDIO)
+                }
+            ) {
+                Text("🖐️", fontSize = 22.sp)
+            }
+
+            IconButton(
+                onClick = {
+                    RaneSoundEngine.play(context, RaneSoundType.TOUCH, soundSettings, isSpeaking)
+                    triggerHackingScan()
+                    onScreenChange(RaneScreen.SOUND_STUDIO)
+                }
+            ) {
+                Text("🔊", fontSize = 22.sp)
+            }
+        }
+
+        when (currentScreen) {
+
+            RaneScreen.CHAT -> {
+
+                Column(
+                    modifier = Modifier.weight(1f)
+                ) {
+
+                    HorizontalSoundWaves(
+                        settings = waveSettings,
+                        active = isListening || isSpeaking || loading,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(180.dp)
+                    )
+
+                    LazyColumn(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp),
+                        state = lazyListState,
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        items(
+                            items = messages,
+                            key = { it.timestamp }
+                        ) { message ->
+                            RaneMessageItem(message)
+                        }
+                    }
+
+                    Text(
+                        text = status,
+                        color = RaneCyan,
+                        fontSize = 12.sp,
+                        modifier = Modifier.padding(10.dp)
+                    )
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+
+                        RaneAttachmentPicker(
+                            onFileSelected = onFileSelected,
+                            onStatusChange = onStatusChange
+                        )
+
+                        OutlinedTextField(
+                            value = inputText,
+                            onValueChange = { newText ->
+                                if (newText.length > inputText.length) {
+                                    RaneSoundEngine.play(context, RaneSoundType.TYPING, soundSettings, isSpeaking)
+                                }
+                                onInputChange(newText)
+                            },
+                            modifier = Modifier.weight(1f),
+                            placeholder = {
+                                Text("अपना संदेश लिखें...")
+                            },
+                            maxLines = 4
+                        )
+
+                        Spacer(
+                            modifier = Modifier.width(8.dp)
+                        )                      
+IconButton(
+    onClick = {
+        if (isListening) {
+            onListeningChange(false)
+            onStatusChange("माइक बंद है।")
+        } else {
+            onListeningChange(true)
+            onStatusChange("माइक शुरू हो रहा है...")
+        }
+    }
+) {       
