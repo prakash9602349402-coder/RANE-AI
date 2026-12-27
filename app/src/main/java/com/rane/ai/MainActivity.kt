@@ -707,3 +707,111 @@ MaterialTheme(
         }
     }
 }
+@Composable
+fun RaneMainContent(
+    context: Context,
+    scope: CoroutineScope,
+    currentScreen: RaneScreen,
+    onScreenChange: (RaneScreen) -> Unit,
+    userId: String,
+    onUserIdChange: (String) -> Unit,
+    conversationId: String,
+    onConversationIdChange: (String) -> Unit,
+    messages: MutableList<RaneMessage>,
+    inputText: String,
+    onInputChange: (String) -> Unit,
+    loading: Boolean,
+    onLoadingChange: (Boolean) -> Unit,
+    status: String,
+    onStatusChange: (String) -> Unit,
+    avatarProfile: AvatarProfile,
+    onAvatarChange: (AvatarProfile) -> Unit,
+    waveSettings: WaveSettings,
+    onWaveSettingsChange: (WaveSettings) -> Unit,
+    soundSettings: RaneSoundSettings,
+    onSoundSettingsChange: (RaneSoundSettings) -> Unit,
+    isListening: Boolean,
+    onListeningChange: (Boolean) -> Unit,
+    isSpeaking: Boolean,
+    onSpeakingChange: (Boolean) -> Unit,
+    voiceEnabled: Boolean,
+    onVoiceEnabledChange: (Boolean) -> Unit,
+    showAttachmentMenu: Boolean,
+    onAttachmentMenuChange: (Boolean) -> Unit,
+    selectedFileUri: Uri?,
+    onFileSelected: (Uri?) -> Unit,
+    recognizer: SpeechRecognizer?,
+    onRecognizerChange: (SpeechRecognizer?) -> Unit,
+    speechText: String,
+    onSpeechTextChange: (String) -> Unit,
+    tts: TextToSpeech?,
+    onTtsChange: (TextToSpeech?) -> Unit,
+    ttsReady: Boolean,
+    onTtsReadyChange: (Boolean) -> Unit,
+    history: List<RaneConversation>,
+    onHistoryChange: (List<RaneConversation>) -> Unit,
+    lazyListState: LazyListState
+) {
+    var touchEffect by remember { mutableStateOf<RaneTouchEffect?>(null) }
+    var touchCounter by remember { mutableLongStateOf(0L) }
+    var lastTouchPosition by remember { mutableStateOf(Offset.Zero) }
+
+    fun triggerHackingScan() {
+        touchCounter += 1L
+        touchEffect = RaneTouchEffect(
+            id = touchCounter,
+            position = lastTouchPosition,
+            mode = RaneTouchMode.HACKING_SCAN
+        )
+    }
+
+    RaneSpeechRecognition(
+        context = context,
+        isListening = isListening,
+        onListeningChange = onListeningChange,
+        onResult = { recognizedText ->
+            onSpeechTextChange(recognizedText)
+            onInputChange(recognizedText)
+        },
+        onStatusChange = onStatusChange,
+        onRecognizerChange = onRecognizerChange
+    )
+    
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(RaneBackground)
+            .pointerInput(Unit) {
+                awaitPointerEventScope {
+                    while (true) {
+                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                        val down = event.changes.firstOrNull {
+                            it.pressed && !it.previousPressed
+                        }
+                        if (down != null) {
+                            lastTouchPosition = down.position
+                            touchCounter += 1L
+                            touchEffect = RaneTouchEffect(
+                                id = touchCounter,
+                                position = down.position,
+                                mode = RaneTouchMode.RIPPLE
+                            )
+                        }
+                    }
+                }
+            }
+    ) {
+      Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(RaneBackground)
+      ) {
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(RaneCard)
+                .padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            
