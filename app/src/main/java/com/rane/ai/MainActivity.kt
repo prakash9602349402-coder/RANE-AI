@@ -2068,8 +2068,8 @@ suspend fun requestRaneAI(
 
             val requestData = JSONObject().apply {
                 put("message", message)
-                put("userId", userId)
-                put("conversationId", conversationId)
+                put("user_id", userId)
+put("conversation_id", conversationId)
             }
 
             connection.outputStream.use { output ->
