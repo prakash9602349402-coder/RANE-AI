@@ -205,3 +205,97 @@ object RaneSoundEngine {
         ambientTrack = null
     }
 
+    @Synchronized
+    fun stopAll() {
+        generation += 1
+        activeTrack?.let { track ->
+            runCatching { track.stop() }
+            runCatching { track.release() }
+        }
+        activeTrack = null
+        stopAmbient()
+    }
+
+    private fun createTrack(bufferBytes: Int): AudioTrack? = try {
+        AudioTrack.Builder()
+            .setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build()
+            )
+            .setAudioFormat(
+                AudioFormat.Builder()
+                    .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                    .setSampleRate(SAMPLE_RATE)
+                    .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                    .build()
+            )
+            .setBufferSizeInBytes(bufferBytes.coerceAtLeast(4096))
+            .setTransferMode(AudioTrack.MODE_STATIC)
+            .build()
+    } catch (_: Exception) {
+        null
+    }
+
+    private fun createEffect(type: RaneSoundType): ShortArray {
+        val duration = when (type) {
+            RaneSoundType.TYPING -> 0.075
+            RaneSoundType.SEARCH -> 0.72
+            RaneSoundType.PROCESSING -> 0.82
+            RaneSoundType.READY -> 0.48
+            RaneSoundType.ERROR -> 0.42
+            RaneSoundType.TOUCH -> 0.22
+        }
+        val count = (SAMPLE_RATE * duration).toInt()
+        return ShortArray(count) { index ->
+            val t = index.toDouble() / SAMPLE_RATE
+            val progress = index.toDouble() / count.coerceAtLeast(1)
+            val envelope = when (type) {
+                RaneSoundType.TYPING -> exp(-t * 42.0)
+                RaneSoundType.SEARCH -> (1.0 - progress) * (0.55 + 0.45 * sin(progress * PI * 5).let { kotlin.math.abs(it) })
+                RaneSoundType.PROCESSING -> (0.35 + 0.65 * kotlin.math.abs(sin(progress * PI * 4))) * (1.0 - progress * 0.35)
+                RaneSoundType.READY -> (1.0 - progress).coerceAtLeast(0.0)
+                RaneSoundType.ERROR -> (1.0 - progress) * (0.65 + 0.35 * kotlin.math.abs(sin(progress * PI * 7)))
+                RaneSoundType.TOUCH -> (1.0 - progress) * (1.0 - progress)
+            }
+            val frequency = when (type) {
+                RaneSoundType.TYPING -> 1250.0 + 180.0 * sin(t * 90.0)
+                RaneSoundType.SEARCH -> 420.0 + 1150.0 * progress
+                RaneSoundType.PROCESSING -> if (progress < 0.5) 310.0 + progress * 700.0 else 660.0 - progress * 280.0
+                RaneSoundType.READY -> if (progress < 0.48) 660.0 else 880.0
+                RaneSoundType.ERROR -> if (progress < 0.5) 260.0 else 185.0
+                RaneSoundType.TOUCH -> 520.0 + 1250.0 * progress
+            }
+            val wave = sin(2.0 * PI * frequency * t)
+            val overtone = sin(2.0 * PI * frequency * 1.51 * t) * 0.24
+            ((wave + overtone) * envelope * 0.19 * Short.MAX_VALUE).toInt()
+                .coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort()
+        }
+    }
+
+    private fun createAmbient(): ShortArray {
+        val duration = 2.0
+        val count = (SAMPLE_RATE * duration).toInt()
+        return ShortArray(count) { index ->
+            val t = index.toDouble() / SAMPLE_RATE
+            val swell = 0.55 + 0.45 * sin(2.0 * PI * 0.35 * t)
+            val low = sin(2.0 * PI * (54.0 + 7.0 * sin(2.0 * PI * 0.18 * t)) * t)
+            val shimmer = sin(2.0 * PI * 132.0 * t) * 0.18
+            ((low + shimmer) * swell * 0.10 * Short.MAX_VALUE).toInt()
+                .coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort()
+        }
+    }
+}
+
+private fun loadRaneSoundSettings(preferences: android.content.SharedPreferences) = RaneSoundSettings(
+    masterEnabled = preferences.getBoolean("sound_master", true),
+    volume = preferences.getFloat("sound_volume", 0.35f),
+    typingEnabled = preferences.getBoolean("sound_typing", true),
+    searchEnabled = preferences.getBoolean("sound_search", true),
+    processingEnabled = preferences.getBoolean("sound_processing", true),
+    readyEnabled = preferences.getBoolean("sound_ready", true),
+    errorEnabled = preferences.getBoolean("sound_error", true),
+    touchEnabled = preferences.getBoolean("sound_touch", true),
+    ambientEnabled = preferences.getBoolean("sound_ambient", false)
+)
