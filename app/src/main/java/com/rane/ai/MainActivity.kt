@@ -299,3 +299,84 @@ private fun loadRaneSoundSettings(preferences: android.content.SharedPreferences
     touchEnabled = preferences.getBoolean("sound_touch", true),
     ambientEnabled = preferences.getBoolean("sound_ambient", false)
 )
+private fun saveRaneSoundSettings(
+    preferences: android.content.SharedPreferences,
+    settings: RaneSoundSettings
+) {
+    preferences.edit()
+        .putBoolean("sound_master", settings.masterEnabled)
+        .putFloat("sound_volume", settings.volume)
+        .putBoolean("sound_typing", settings.typingEnabled)
+        .putBoolean("sound_search", settings.searchEnabled)
+        .putBoolean("sound_processing", settings.processingEnabled)
+        .putBoolean("sound_ready", settings.readyEnabled)
+        .putBoolean("sound_error", settings.errorEnabled)
+        .putBoolean("sound_touch", settings.touchEnabled)
+        .putBoolean("sound_ambient", settings.ambientEnabled)
+        .apply()
+}
+
+private enum class RaneTouchMode { RIPPLE, HACKING_SCAN }
+
+private data class RaneTouchEffect(
+    val id: Long,
+    val position: Offset,
+    val mode: RaneTouchMode
+)
+
+@Composable
+private fun RaneCyberTouchOverlay(
+    effect: RaneTouchEffect?,
+    onFinished: (Long) -> Unit
+) {
+    val progress = remember { Animatable(1f) }
+
+    LaunchedEffect(effect?.id) {
+        val active = effect ?: return@LaunchedEffect
+        progress.snapTo(0f)
+        progress.animateTo(
+            targetValue = 1f,
+            animationSpec = tween(durationMillis = 850, easing = LinearEasing)
+        )
+        onFinished(active.id)
+    }
+
+    Canvas(modifier = Modifier.fillMaxSize()) {
+        val active = effect ?: return@Canvas
+        val p = progress.value.coerceIn(0f, 1f)
+        val maxRadius = kotlin.math.max(size.width, size.height) * 0.42f
+        val center = active.position
+        val fade = (1f - p).coerceIn(0f, 1f)
+
+        if (active.mode == RaneTouchMode.RIPPLE) {
+            repeat(3) { index ->
+                val ringProgress = (p - index * 0.16f).coerceIn(0f, 1f)
+                val radius = 12f + maxRadius * ringProgress
+                drawCircle(
+                    color = RaneCyan.copy(alpha = fade * (0.72f - index * 0.14f)),
+                    radius = radius,
+                    center = center,
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(
+                        width = (3.2f - index * 0.55f).coerceAtLeast(1f)
+                    )
+                )
+            }
+            drawCircle(
+                color = RanePurple.copy(alpha = fade * 0.55f),
+                radius = 7f + p * 24f,
+                center = center,
+                style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.5f)
+            )
+        } else {
+            val radius = 18f + maxRadius * p
+            repeat(3) { index ->
+                drawCircle(
+                    color = (if (index % 2 == 0) RanePurple else RaneCyan)
+                        .copy(alpha = fade * 0.78f),
+                    radius = radius * (0.48f + index * 0.26f),
+                    center = center,
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(
+                        width = if (index == 1) 2.8f else 1.4f
+                    )
+                )
+            }
