@@ -1645,4 +1645,140 @@ fun AvatarStudio(
                 }
             }
         }
-        
+      Spacer(modifier = Modifier.height(20.dp))
+
+        OutlinedTextField(
+            value = profile.name,
+            onValueChange = {
+                onProfileChange(profile.copy(name = it))
+            },
+            label = { Text("Avatar का नाम") },
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        Text(
+            "Personality",
+            color = RaneCyan,
+            modifier = Modifier.padding(top = 12.dp)
+        )
+
+        RaneOptionSelector(
+            label = "व्यक्तित्व",
+            selected = profile.personality,
+            options = listOf(
+                "Serious",
+                "Friendly",
+                "Professional",
+                "Funny",
+                "Calm"
+            ),
+            onSelected = {
+                onProfileChange(profile.copy(personality = it))
+            }
+        )
+
+        Text(
+            "Voice Language",
+            color = RaneCyan,
+            modifier = Modifier.padding(top = 12.dp)
+        )
+
+        RaneOptionSelector(
+            label = "भाषा",
+            selected = profile.language,
+            options = listOf(
+                "Hindi",
+                "English",
+                "Marwari",
+                "Rajasthani",
+                "Gujarati",
+                "Punjabi",
+                "Bengali",
+                "Tamil",
+                "Telugu",
+                "Kannada",
+                "Malayalam",
+                "Odia",
+                "Assamese",
+                "Marathi"
+            ),
+            onSelected = {
+                onProfileChange(profile.copy(language = it))
+            }
+        )
+
+        Text(
+            "Voice Pitch",
+            color = Color.White
+        )
+
+        Slider(
+            value = profile.voicePitch,
+            onValueChange = {
+                onProfileChange(profile.copy(voicePitch = it))
+            },
+            valueRange = 0.5f..2.0f
+        )
+
+        Text(
+            "Voice Speed",
+            color = Color.White
+        )
+
+        Slider(
+            value = profile.voiceSpeed,
+            onValueChange = {
+                onProfileChange(profile.copy(voiceSpeed = it))
+            },
+            valueRange = 0.5f..2.0f
+        )
+    }
+}
+@Composable
+fun RaneOptionSelector(
+    label: String,
+    selected: String,
+    options: List<String>,
+    onSelected: (String) -> Unit
+) {
+
+    var expanded by remember {
+        mutableStateOf(false)
+    }
+
+    Box(
+        modifier = Modifier.fillMaxWidth()
+    ) {
+
+        OutlinedButton(
+            onClick = {
+                expanded = true
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("$label: $selected")
+        }
+
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = {
+                expanded = false
+            }
+        ) {
+
+            options.forEach { option ->
+
+                DropdownMenuItem(
+                    text = {
+                        Text(option)
+                    },
+                    onClick = {
+                        onSelected(option)
+                        expanded = false
+                    }
+                )
+            }
+        }
+    }
+}
+
