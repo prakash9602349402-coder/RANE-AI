@@ -2403,4 +2403,149 @@ fun RaneGestureStudio(
         )
     }
 }
+@Composable
+fun RaneAttachmentPicker(
+    onFileSelected: (Uri?) -> Unit,
+    onStatusChange: (String) -> Unit
+) {
+    var showMenu by remember {
+        mutableStateOf(false)
+    }
 
+    val photoLauncher =
+        rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.GetContent()
+        ) { uri ->
+            if (uri != null) {
+                onFileSelected(uri)
+                onStatusChange("Photo selected")
+            }
+        }
+
+    val galleryLauncher =
+        rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.GetContent()
+        ) { uri ->
+            if (uri != null) {
+                onFileSelected(uri)
+                onStatusChange("Gallery image selected")
+            }
+        }
+
+    val videoLauncher =
+        rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.GetContent()
+        ) { uri ->
+            if (uri != null) {
+                onFileSelected(uri)
+                onStatusChange("Video selected")
+            }
+        }
+
+    val fileLauncher =
+        rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.OpenDocument()
+        ) { uri ->
+            if (uri != null) {
+                onFileSelected(uri)
+                onStatusChange("File selected")
+            }
+        }
+
+    Box {
+        IconButton(
+            onClick = {
+                showMenu = true
+            }
+        ) {
+            Icon(
+                imageVector = Icons.Default.Add,
+                contentDescription = "Attachments",
+                tint = RaneCyan
+            )
+        }
+
+        DropdownMenu(
+            expanded = showMenu,
+            onDismissRequest = {
+                showMenu = false
+            }
+        ) {
+            DropdownMenuItem(
+                text = {
+                    Text("📷 Photo")
+                },
+                onClick = {
+                    showMenu = false
+                    photoLauncher.launch("image/*")
+                }
+            )
+
+            DropdownMenuItem(
+                text = {
+                    Text("🖼️ Gallery")
+                },
+                onClick = {
+                    showMenu = false
+                    galleryLauncher.launch("image/*")
+                }
+            )
+
+            DropdownMenuItem(
+                text = {
+                    Text("🎬 Video")
+                },
+                onClick = {
+                    showMenu = false
+                    videoLauncher.launch("video/*")
+                }
+            )
+
+            DropdownMenuItem(
+                text = {
+                    Text("📎 File")
+                },
+                onClick = {
+                    showMenu = false
+                    fileLauncher.launch(
+                        arrayOf("*/*")
+                    )
+                }
+            )
+        }
+    }
+}
+suspend fun requestRaneAI(
+    message: String,
+    userId: String,
+    conversationId: String
+): String {
+    return withContext(Dispatchers.IO) {
+        var connection: HttpURLConnection? = null
+
+        try {
+            val url = URL("$RANE_API/chat")
+
+            connection =
+                (url.openConnection() as HttpURLConnection).apply {
+                    requestMethod = "POST"
+                    connectTimeout = 20000
+                    readTimeout = 60000
+                    doOutput = true
+
+                    setRequestProperty(
+                        "Content-Type",
+                        "application/json; charset=UTF-8"
+                    )
+                    setRequestProperty(
+                        "Accept",
+                        "application/json"
+                    )
+                }
+
+            val requestData = JSONObject().apply {
+                put("message", message)
+                put("user_id", userId)
+put("conversation_id", conversationId)
+            }
+            
