@@ -380,3 +380,129 @@ private fun RaneCyberTouchOverlay(
                     )
                 )
             }
+val scanRadius = radius * 0.92f
+            repeat(12) { index ->
+                val angle = (index * 30.0 + p * 720.0) * PI / 180.0
+                val inner = scanRadius * 0.68f
+                drawLine(
+                    color = (if (index % 2 == 0) RaneCyan else RanePurple)
+                        .copy(alpha = fade * 0.85f),
+                    start = Offset(
+                        center.x + (cos(angle) * inner).toFloat(),
+                        center.y + (sin(angle) * inner).toFloat()
+                    ),
+                    end = Offset(
+                        center.x + (cos(angle) * scanRadius).toFloat(),
+                        center.y + (sin(angle) * scanRadius).toFloat()
+                    ),
+                    strokeWidth = 2f
+                )
+            }
+            drawCircle(
+                color = RaneCyan.copy(alpha = fade),
+                radius = 5f + 9f * (1f - p),
+                center = center
+            )
+        }
+    }
+}
+
+@Composable
+fun RaneMessageItem(message: RaneMessage) {
+
+    val isUser = message.role == "user"
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 3.dp),
+        horizontalArrangement = if (isUser) {
+            Arrangement.End
+        } else {
+            Arrangement.Start
+        }
+    ) {
+
+        Card(
+            modifier = Modifier.widthIn(max = 320.dp),
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(
+                containerColor = if (isUser) {
+                    RanePurple
+                } else {
+                    RaneCard
+                }
+            )
+        ) {
+
+            Column(
+                modifier = Modifier.padding(12.dp)
+            ) {
+
+                Text(
+                    text = if (isUser) {
+                        "आप"
+                    } else {
+                        "R@NE AI"
+                    },
+                    color = RaneCyan,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold
+                )
+
+                Spacer(
+                    modifier = Modifier.height(5.dp)
+                )
+
+                Text(
+                    text = message.content,
+                    color = Color.White,
+                    fontSize = 15.sp
+                )
+            }
+        }
+    }
+}
+class MainActivity : ComponentActivity() {
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        window.statusBarColor =
+            android.graphics.Color.rgb(16, 19, 28)
+
+        window.navigationBarColor =
+            android.graphics.Color.rgb(16, 19, 28)
+
+        setContent {
+            RaneAIApp()
+        }
+    }
+}
+@Composable
+fun RaneAIApp() {
+
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    var currentScreen by remember {
+        mutableStateOf(RaneScreen.CHAT)
+    }
+
+val preferences = remember {
+    context.getSharedPreferences(
+        "RaneAI_Settings",
+        Context.MODE_PRIVATE
+    )
+}
+
+var userId by remember {
+    mutableStateOf(
+        preferences.getString("user_id", null)
+            ?: createRaneUserId().also {
+                preferences.edit()
+                    .putString("user_id", it)
+                    .apply()
+            }
+    )
+}
