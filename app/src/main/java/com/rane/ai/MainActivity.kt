@@ -2548,4 +2548,136 @@ suspend fun requestRaneAI(
                 put("user_id", userId)
 put("conversation_id", conversationId)
             }
-            
+ connection.outputStream.use { output ->
+                output.write(
+                    requestData.toString().toByteArray(
+                        Charsets.UTF_8
+                    )
+                )
+            }
+
+            val responseCode = connection.responseCode
+
+            val responseStream =
+                if (responseCode in 200..299) {
+                    connection.inputStream
+                } else {
+                    connection.errorStream
+                }
+
+            val responseText =
+                responseStream?.bufferedReader()?.use {
+                    it.readText()
+                }.orEmpty()
+
+            if (responseCode !in 200..299) {
+                throw Exception(
+                    "Server Error: $responseCode - $responseText"
+                )
+            }
+
+            val responseJson =
+                JSONObject(responseText)
+
+            val reply = when {
+                responseJson.has("reply") ->
+                    responseJson.optString("reply")
+
+                responseJson.has("response") ->
+                    responseJson.optString("response")
+
+                responseJson.has("message") ->
+                    responseJson.optString("message")
+
+                responseJson.has("content") ->
+                    responseJson.optString("content")
+
+                else -> ""
+            }
+
+            if (reply.isBlank()) {
+                throw Exception(
+                    "AI से खाली जवाब मिला।"
+                )
+            }
+
+            reply
+
+        } catch (error: Exception) {
+            throw Exception(
+                error.message ?: "AI connection failed"
+            )
+        } finally {
+            connection?.disconnect()
+        }
+    }
+}
+fun cleanRaneSpeechText(text: String): String {
+    return text
+        .replace(Regex("[\\p{So}\\p{Cn}]"), " ")
+        .replace(Regex("[*_#`~]"), " ")
+        .replace(Regex("\\s+"), " ")
+        .trim()
+}
+
+fun createRaneConversationTitle(
+    message: String
+): String {
+    val cleanTitle = message
+        .replace(Regex("\\s+"), " ")
+        .trim()
+
+    return if (cleanTitle.length > 35) {
+        cleanTitle.take(35) + "..."
+    } else {
+        cleanTitle.ifBlank { "New Conversation" }
+    }
+}
+
+fun createRaneUserId(): String {
+    return "user_" + UUID.randomUUID().toString()
+}
+
+fun createRaneConversationId(): String {
+    return "chat_" + UUID.randomUUID().toString()
+}
+
+fun formatRaneTimestamp(
+    timestamp: Long
+): String {
+    return SimpleDateFormat(
+        "dd MMM yyyy, hh:mm a",
+        Locale.getDefault()
+    ).format(Date(timestamp))
+}
+
+fun getRaneFileName(
+    context: Context,
+    uri: Uri
+): String {
+    var fileName = "Selected File"
+
+    val cursor = context.contentResolver.query(
+        uri,
+        null,
+        null,
+        null,
+        null
+    )
+
+    cursor?.use {
+        if (it.moveToFirst()) {
+            val nameIndex = it.getColumnIndex(
+                OpenableColumns.DISPLAY_NAME
+            )
+
+            if (nameIndex >= 0) {
+                fileName = it.getString(nameIndex)
+                    ?: fileName
+            }
+        }
+    }
+
+    return fileName
+}
+
