@@ -108,4 +108,100 @@ enum class RaneScreen {
     GESTURE_STUDIO,
     SOUND_STUDIO
 }
+/** User-configurable sound controls for the adaptive R@NE AI sound engine. */
+data class RaneSoundSettings(
+    val masterEnabled: Boolean = true,
+    val volume: Float = 0.35f,
+    val typingEnabled: Boolean = true,
+    val searchEnabled: Boolean = true,
+    val processingEnabled: Boolean = true,
+    val readyEnabled: Boolean = true,
+    val errorEnabled: Boolean = true,
+    val touchEnabled: Boolean = true,
+    val ambientEnabled: Boolean = false
+)
+
+enum class RaneSoundType {
+    TYPING, SEARCH, PROCESSING, READY, ERROR, TOUCH
+}
+
+/** Procedural audio: no extra audio files or downloads are required. */
+object RaneSoundEngine {
+    private const val SAMPLE_RATE = 22050
+    private var activeTrack: AudioTrack? = null
+    private var ambientTrack: AudioTrack? = null
+    @Volatile private var generation = 0
+
+    private fun enabled(type: RaneSoundType, settings: RaneSoundSettings): Boolean = when (type) {
+        RaneSoundType.TYPING -> settings.typingEnabled
+        RaneSoundType.SEARCH -> settings.searchEnabled
+        RaneSoundType.PROCESSING -> settings.processingEnabled
+        RaneSoundType.READY -> settings.readyEnabled
+        RaneSoundType.ERROR -> settings.errorEnabled
+        RaneSoundType.TOUCH -> settings.touchEnabled
+    }
+
+    @Synchronized
+    fun play(
+        context: Context,
+        type: RaneSoundType,
+        settings: RaneSoundSettings,
+        speaking: Boolean = false
+    ) {
+        if (!settings.masterEnabled || !enabled(type, settings) || speaking) return
+        generation += 1
+        val currentGeneration = generation
+        activeTrack?.let { old ->
+            runCatching { old.stop() }
+            runCatching { old.release() }
+        }
+        activeTrack = null
+        val samples = createEffect(type)
+        val track = createTrack(samples.size * 2)
+        if (track == null) return
+        track.setVolume(settings.volume.coerceIn(0f, 1f))
+        activeTrack = track
+        Thread {
+            try {
+                track.write(samples, 0, samples.size)
+                if (currentGeneration == generation) {
+                    track.play()
+                    Thread.sleep((samples.size * 1000L / SAMPLE_RATE) + 80L)
+                }
+            } catch (_: Exception) {
+            } finally {
+                synchronized(this) {
+                    if (activeTrack === track) activeTrack = null
+                }
+                runCatching { track.release() }
+            }
+        }.apply { name = "RaneSound-${type.name}"; isDaemon = true; start() }
+    }
+
+    @Synchronized
+    fun startAmbient(context: Context, settings: RaneSoundSettings) {
+        if (!settings.masterEnabled || !settings.ambientEnabled || ambientTrack != null) return
+        val samples = createAmbient()
+        val track = createTrack(samples.size * 2) ?: return
+        try {
+            track.setVolume((settings.volume * 0.22f).coerceIn(0f, 0.22f))
+            track.write(samples, 0, samples.size)
+            track.setLoopPoints(0, samples.size, -1)
+            track.play()
+            ambientTrack = track
+        } catch (_: Exception) {
+            runCatching { track.release() }
+        }
+    }
+
+    @Synchronized
+    fun stopAmbient() {
+        ambientTrack?.let { track ->
+            runCatching { track.pause() }
+            runCatching { track.flush() }
+            runCatching { track.stop() }
+            runCatching { track.release() }
+        }
+        ambientTrack = null
+    }
 
