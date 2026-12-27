@@ -2137,4 +2137,134 @@ fun HistoryStudio(
             }
 
         } else {
-            
+       LazyColumn(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+
+                items(
+                    items = history,
+                    key = { it.id }
+                ) { conversation ->
+
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                selectedConversation = conversation
+                                onConversationSelect(conversation.id)
+                            },
+                        colors = CardDefaults.cardColors(
+                            containerColor = RaneCard
+                        )
+                    ) {
+
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(14.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+
+                            Column(
+                                modifier = Modifier.weight(1f)
+                            ) {
+
+                                Text(
+                                    conversation.title,
+                                    color = Color.White,
+                                    fontWeight = FontWeight.Bold
+                                )
+
+                                Text(
+                                    "ID: ${conversation.id}",
+                                    color = Color.Gray,
+                                    fontSize = 11.sp
+                                )
+                            }
+
+                            IconButton(
+                                onClick = {
+                                    selectedConversation = conversation
+                                    showDeleteDialog = true
+                                }
+                            ) {
+                                Text("🗑️")
+                            }
+                        }
+                    }
+                }
+            }
+
+            OutlinedButton(
+                onClick = {
+                    showDeleteDialog = true
+                    selectedConversation = null
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("सभी History हटाएँ")
+            }
+        }
+    }
+
+    if (showDeleteDialog) {
+
+        AlertDialog(
+            onDismissRequest = {
+                showDeleteDialog = false
+            },
+            title = {
+                Text("History हटाएँ?")
+            },
+            text = {
+                Text(
+                    if (selectedConversation == null) {
+                        "क्या आप पूरी बातचीत सूची हटाना चाहते हैं?"
+                    } else {
+                        "क्या आप यह बातचीत हटाना चाहते हैं?"
+                    }
+                )
+            },
+            confirmButton = {
+
+                TextButton(
+                    onClick = {
+
+                        val updatedHistory =
+                            if (selectedConversation == null) {
+                                emptyList()
+                            } else {
+                                history.filter {
+                                    it.id != selectedConversation?.id
+                                }
+                            }
+
+                        onHistoryChange(updatedHistory)
+
+                        selectedConversation = null
+                        showDeleteDialog = false
+                    }
+                ) {
+                    Text("हटाएँ")
+                }
+            },
+            dismissButton = {
+
+                TextButton(
+                    onClick = {
+                        showDeleteDialog = false
+                    }
+                ) {
+                    Text("रद्द करें")
+                }
+            }
+        )
+    }
+}
+data class RaneGestureSpec(
+    val group: String,
+    val gesture: String,
+    val action: String
+)
+
