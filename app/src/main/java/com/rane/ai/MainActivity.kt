@@ -954,3 +954,119 @@ IconButton(
         }
     }
 ) {       
+Text(
+        if (isListening) "🔴" else "🎤",
+        fontSize = 23.sp
+    )
+}
+Button(
+                            onClick = {
+                                val text = inputText.trim()
+
+                                if (
+                                    text.isNotEmpty() &&
+                                    !loading &&
+                                    userId.isNotBlank() &&
+                                    conversationId.isNotBlank()
+                                ) {
+                                    RaneSoundEngine.play(context, RaneSoundType.PROCESSING, soundSettings, isSpeaking)
+                                    onLoadingChange(true)
+
+                                    messages.add(
+                                        RaneMessage(
+                                            role = "user",
+                                            content = text
+                                        )
+                                    )
+
+                                    onInputChange("")
+
+                                    scope.launch {
+                                
+                                   onStatusChange(
+                                            "R@NE AI जवाब तैयार कर रहा है..."
+                                        )
+
+                                        try {
+                                            val reply = requestRaneAI(
+                                                userId = userId,
+                                                conversationId = conversationId,
+                                                message = text
+                                            )
+
+                                            messages.add(
+                                                RaneMessage(
+                                                    role = "assistant",
+                                                    content = reply
+                                                )
+                                            )
+                                            RaneSoundEngine.stopAmbient()
+                                            RaneSoundEngine.play(context, RaneSoundType.READY, soundSettings, isSpeaking)
+                                            if (voiceEnabled && ttsReady) delay(520)
+                                       speakRaneAI(
+    tts = tts,
+    text = reply,
+    enabled = voiceEnabled,
+    ready = ttsReady
+)
+                                        onStatusChange(
+                                                "R@NE AI तैयार है"
+                                            )
+
+                                        } catch (e: Exception) {
+                                            RaneSoundEngine.play(context, RaneSoundType.ERROR, soundSettings, isSpeaking)
+                                            onStatusChange(
+                                                "जवाब प्राप्त नहीं हुआ: ${
+                                                    e.message ?: "नेटवर्क समस्या"
+                                                }"
+                                            )
+                                        } finally {
+                                            onLoadingChange(false)
+                                        }
+                                    }
+                                } else if (
+                                    userId.isBlank() ||
+                                    conversationId.isBlank()
+                                ) {
+                                    onStatusChange(
+                                        "चैट तैयार हो रही है, कृपया प्रतीक्षा करें।"
+                                    )
+                                }
+                            },
+                            enabled = inputText.isNotBlank() && !loading
+                        ) {
+                            Text("भेजें")
+                        }
+                    }
+                }
+            }
+
+            RaneScreen.AVATAR_STUDIO -> {
+                AvatarStudio(
+                    profile = avatarProfile,
+                    onProfileChange = onAvatarChange,
+                    onBack = {
+                        onScreenChange(RaneScreen.CHAT)
+                    }
+                )
+            }
+
+            RaneScreen.WAVE_STUDIO -> {
+                WaveStudio(
+                    settings = waveSettings,
+                    onSettingsChange = onWaveSettingsChange,
+                    onBack = {
+                        onScreenChange(RaneScreen.CHAT)
+                    }
+                )
+            }
+
+            RaneScreen.HISTORY_STUDIO -> {
+                HistoryStudio(
+                    history = history,
+                    onBack = {
+                        onScreenChange(RaneScreen.CHAT)
+                    },
+                    onHistoryChange = onHistoryChange,
+                    onConversationSelect = { selectedId ->
+                        
