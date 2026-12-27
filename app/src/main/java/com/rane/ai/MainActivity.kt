@@ -506,3 +506,89 @@ var userId by remember {
             }
     )
 }
+val messages = remember {
+        mutableStateListOf<RaneMessage>()
+    }
+
+    var inputText by remember {
+        mutableStateOf("")
+    }
+
+    var loading by remember {
+        mutableStateOf(false)
+    }
+
+    var status by remember {
+        mutableStateOf("R@NE AI तैयार हो रहा है...")
+    }
+
+    var avatarProfile by remember {
+        mutableStateOf(AvatarProfile())
+    }
+
+    var waveSettings by remember {
+        mutableStateOf(WaveSettings())
+    }
+
+    var soundSettings by remember {
+        mutableStateOf(loadRaneSoundSettings(preferences))
+    }
+
+    var isListening by remember {
+        mutableStateOf(false)
+    }
+
+    var isSpeaking by remember {
+        mutableStateOf(false)
+    }
+
+    var voiceEnabled by remember {
+        mutableStateOf(true)
+    }
+
+    var showAttachmentMenu by remember {
+        mutableStateOf(false)
+    }
+
+    var selectedFileUri by remember {
+        mutableStateOf<Uri?>(null)
+    }
+
+    var recognizer by remember {
+        mutableStateOf<SpeechRecognizer?>(null)
+    }
+
+    var speechText by remember {
+        mutableStateOf("")
+    }
+
+    var tts by remember {
+        mutableStateOf<TextToSpeech?>(null)
+    }
+
+    var ttsReady by remember {
+        mutableStateOf(false)
+    }
+
+    var history by remember {
+        mutableStateOf<List<RaneConversation>>(emptyList())
+    }
+
+    val lazyListState = rememberLazyListState()
+
+DisposableEffect(Unit) {
+    onDispose {
+        recognizer?.destroy()
+        RaneSoundEngine.stopAll()
+    }
+}
+    LaunchedEffect(loading, isSpeaking, currentScreen, soundSettings) {
+        if (loading && !isSpeaking && currentScreen == RaneScreen.CHAT) {
+            RaneSoundEngine.startAmbient(context, soundSettings)
+        } else {
+            RaneSoundEngine.stopAmbient()
+        }
+    }
+    LaunchedEffect(Unit) {
+        status = "R@NE AI तैयार है"
+    }
