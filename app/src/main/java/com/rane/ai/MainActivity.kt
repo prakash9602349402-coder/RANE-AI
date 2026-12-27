@@ -1069,4 +1069,108 @@ Button(
                     },
                     onHistoryChange = onHistoryChange,
                     onConversationSelect = { selectedId ->
-                        
+     onConversationIdChange(selectedId)
+                        onStatusChange("बातचीत चुनी गई: $selectedId")
+                        onScreenChange(RaneScreen.CHAT)
+                    }
+                )
+            }
+
+            RaneScreen.GESTURE_STUDIO -> {
+                RaneGestureStudio(
+                    onBack = {
+                        onScreenChange(RaneScreen.CHAT)
+                    }
+                )
+            }
+
+            RaneScreen.SOUND_STUDIO -> {
+                RaneSoundStudio(
+                    settings = soundSettings,
+                    onSettingsChange = onSoundSettingsChange,
+                    onBack = { onScreenChange(RaneScreen.CHAT) }
+                )
+            }
+        }
+      }
+      RaneCyberTouchOverlay(
+          effect = touchEffect,
+          onFinished = { finishedId ->
+              if (touchEffect?.id == finishedId) touchEffect = null
+          }
+      )
+    }
+
+    LaunchedEffect(messages.size) {
+        if (messages.isNotEmpty()) {
+            lazyListState.animateScrollToItem(
+                messages.lastIndex
+            )
+        }
+    }
+}
+@Composable
+fun RaneSoundStudio(
+    settings: RaneSoundSettings,
+    onSettingsChange: (RaneSoundSettings) -> Unit,
+    onBack: () -> Unit
+) {
+    val context = LocalContext.current
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(RaneBackground)
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = onBack) { Text("← वापस") }
+            Spacer(Modifier.weight(1f))
+            Text("SOUND STUDIO", color = RaneCyan, fontWeight = FontWeight.Bold)
+        }
+        Spacer(Modifier.height(12.dp))
+        Text("Intelligent Adaptive Sound System", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+        Text("ध्वनियाँ डिवाइस पर ही बनती हैं। अतिरिक्त ऑडियो फ़ाइल डाउनलोड नहीं होगी।", color = Color.Gray, fontSize = 12.sp)
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.weight(1f)) {
+                Text("Master Sound", color = Color.White)
+                Text("सभी ध्वनियों को चालू या बंद करें", color = Color.Gray, fontSize = 12.sp)
+            }
+            Switch(checked = settings.masterEnabled, onCheckedChange = { onSettingsChange(settings.copy(masterEnabled = it)) })
+        }
+        Text("Volume: ${(settings.volume * 100).toInt()}%", color = RaneCyan)
+        Slider(value = settings.volume, onValueChange = { onSettingsChange(settings.copy(volume = it)) }, valueRange = 0f..1f)
+        OutlinedButton(
+            onClick = { RaneSoundEngine.play(context, RaneSoundType.READY, settings) },
+            modifier = Modifier.fillMaxWidth(),
+            enabled = settings.masterEnabled && settings.readyEnabled
+        ) { Text("▶ ध्वनि जाँचें") }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            OutlinedButton(
+                onClick = { RaneSoundEngine.play(context, RaneSoundType.SEARCH, settings) },
+                enabled = settings.masterEnabled && settings.searchEnabled,
+                modifier = Modifier.weight(1f)
+            ) { Text("📡 Radar Test") }
+            OutlinedButton(
+                onClick = { RaneSoundEngine.play(context, RaneSoundType.PROCESSING, settings) },
+                enabled = settings.masterEnabled && settings.processingEnabled,
+                modifier = Modifier.weight(1f)
+            ) { Text("⚡ Hacking Test") }
+        }
+        Divider(color = RanePurple.copy(alpha = 0.5f))
+        Text("Sound Categories", color = RaneCyan, fontWeight = FontWeight.Bold)
+        RaneSoundToggle("⌨️ Mechanical Typing", settings.typingEnabled) { onSettingsChange(settings.copy(typingEnabled = it)) }
+        RaneSoundToggle("📡 Radar Search", settings.searchEnabled) { onSettingsChange(settings.copy(searchEnabled = it)) }
+        RaneSoundToggle("⚡ Hacking / Processing", settings.processingEnabled) { onSettingsChange(settings.copy(processingEnabled = it)) }
+        RaneSoundToggle("✦ Response Ready", settings.readyEnabled) { onSettingsChange(settings.copy(readyEnabled = it)) }
+        RaneSoundToggle("⚠️ Error Alert", settings.errorEnabled) { onSettingsChange(settings.copy(errorEnabled = it)) }
+        RaneSoundToggle("◎ Touch Feedback", settings.touchEnabled) { onSettingsChange(settings.copy(touchEnabled = it)) }
+        Divider(color = RanePurple.copy(alpha = 0.5f))
+        RaneSoundToggle("🌌 Space Ambience (केवल Processing के समय)", settings.ambientEnabled) { onSettingsChange(settings.copy(ambientEnabled = it)) }
+        Text("AI बोलते समय Space Ambience अपने-आप रुकता है। एक समय में एक मुख्य इफेक्ट चलाया जाता है।", color = Color.Gray, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp, bottom = 20.dp))
+    }
+}
+                   
