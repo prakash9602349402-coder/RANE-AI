@@ -2096,7 +2096,7 @@ suspend fun requestRaneAI(
 
             if (responseCode !in 200..299) {
                 throw Exception(
-                    "Server Error: $responseCode"
+                    "Server Error: $responseCode - $responseText"
                 )
             }
 
