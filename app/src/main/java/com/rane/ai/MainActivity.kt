@@ -506,6 +506,9 @@ var userId by remember {
             }
     )
 }
+var conversationId by remember {
+    mutableStateOf<String?>(null)
+}
 val messages = remember {
         mutableStateListOf<RaneMessage>()
     }
