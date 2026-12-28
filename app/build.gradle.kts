@@ -41,7 +41,7 @@ dependencies {
     implementation("androidx.compose.material:material-icons-extended")
 
     // CameraX
-    val cameraVersion = "1.6.2"
+    val cameraVersion = "1.4.2"
     implementation("androidx.camera:camera-core:$cameraVersion")
     implementation("androidx.camera:camera-camera2:$cameraVersion")
     implementation("androidx.camera:camera-lifecycle:$cameraVersion")
