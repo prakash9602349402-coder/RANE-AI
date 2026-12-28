@@ -10,7 +10,7 @@ android {
 
     defaultConfig {
         applicationId = "com.rane.ai"
-        minSdk = 23
+        minSdk = 28
         targetSdk = 35
         versionCode = 1
         versionName = "1.0"
@@ -39,6 +39,16 @@ dependencies {
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
+
+    // CameraX
+    val cameraVersion = "1.6.2"
+    implementation("androidx.camera:camera-core:$cameraVersion")
+    implementation("androidx.camera:camera-camera2:$cameraVersion")
+    implementation("androidx.camera:camera-lifecycle:$cameraVersion")
+    implementation("androidx.camera:camera-view:$cameraVersion")
+
+    // MediaPipe Vision
+    implementation("com.google.mediapipe:tasks-vision:1.5.0")
 
     debugImplementation("androidx.compose.ui:ui-tooling")
 }
