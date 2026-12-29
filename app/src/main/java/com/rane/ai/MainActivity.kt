@@ -75,6 +75,10 @@ data class RaneMessage(
     val content: String,
     val timestamp: Long = System.currentTimeMillis()
 )
+data class RaneChatResult(
+    val reply: String,
+    val conversationId: String
+)
 data class AvatarProfile(
     val name: String = "PICASSU",
     val type: String = "Robot",
