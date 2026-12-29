@@ -2534,7 +2534,7 @@ suspend fun requestRaneAI(
     message: String,
     userId: String,
     conversationId: String
-): String {
+): RaneChatResult {
     return withContext(Dispatchers.IO) {
         var connection: HttpURLConnection? = null
 
@@ -2552,22 +2552,18 @@ suspend fun requestRaneAI(
                         "Content-Type",
                         "application/json; charset=UTF-8"
                     )
-                    setRequestProperty(
-                        "Accept",
-                        "application/json"
-                    )
+                    setRequestProperty("Accept", "application/json")
                 }
 
             val requestData = JSONObject().apply {
                 put("message", message)
                 put("user_id", userId)
-put("conversation_id", conversationId)
+                put("conversation_id", conversationId)
             }
- connection.outputStream.use { output ->
+
+            connection.outputStream.use { output ->
                 output.write(
-                    requestData.toString().toByteArray(
-                        Charsets.UTF_8
-                    )
+                    requestData.toString().toByteArray(Charsets.UTF_8)
                 )
             }
 
@@ -2585,38 +2581,42 @@ put("conversation_id", conversationId)
                     it.readText()
                 }.orEmpty()
 
+            val responseJson = JSONObject(responseText)
+
             if (responseCode !in 200..299) {
                 throw Exception(
-                    "Server Error: $responseCode - $responseText"
+                    responseJson.optString(
+                        "error",
+                        "Server Error: $responseCode"
+                    )
                 )
             }
 
-            val responseJson =
-                JSONObject(responseText)
-
-            val reply = when {
-                responseJson.has("reply") ->
-                    responseJson.optString("reply")
-
-                responseJson.has("response") ->
-                    responseJson.optString("response")
-
-                responseJson.has("message") ->
-                    responseJson.optString("message")
-
-                responseJson.has("content") ->
-                    responseJson.optString("content")
-
-                else -> ""
+            if (!responseJson.optBoolean("success", false)) {
+                throw Exception(
+                    responseJson.optString(
+                        "error",
+                        "AI request failed"
+                    )
+                )
             }
+
+            val reply = responseJson.optString("reply", "")
+            val returnedId =
+                responseJson.optString("conversation_id", "")
 
             if (reply.isBlank()) {
-                throw Exception(
-                    "AI से खाली जवाब मिला।"
-                )
+                throw Exception("AI से खाली जवाब मिला।")
             }
 
-            reply
+            if (returnedId.isBlank()) {
+                throw Exception("Conversation ID प्राप्त नहीं हुई।")
+            }
+
+            RaneChatResult(
+                reply = reply,
+                conversationId = returnedId
+            )
 
         } catch (error: Exception) {
             throw Exception(
