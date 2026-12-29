@@ -511,7 +511,9 @@ var userId by remember {
     )
 }
 var conversationId by remember {
-    mutableStateOf("")
+    mutableStateOf(
+        preferences.getString("conversation_id", "") ?: ""
+    )
 }
 val messages = remember {
         mutableStateListOf<RaneMessage>()
