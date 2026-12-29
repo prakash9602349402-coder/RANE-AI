@@ -977,9 +977,8 @@ Button(
 
                                 if (
                                     text.isNotEmpty() &&
-                                    !loading &&
-                                    userId.isNotBlank() &&
-                                    conversationId.isNotBlank()
+!loading &&
+userId.isNotBlank()
                                 ) {
                                     RaneSoundEngine.play(context, RaneSoundType.PROCESSING, soundSettings, isSpeaking)
                                     onLoadingChange(true)
