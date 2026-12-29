@@ -999,11 +999,15 @@ userId.isNotBlank()
                                         )
 
                                         try {
-                                            val reply = requestRaneAI(
-                                                userId = userId,
-                                                conversationId = conversationId,
-                                                message = text
-                                            )
+                                            val result = requestRaneAI(
+    userId = userId,
+    conversationId = conversationId,
+    message = text
+)
+
+onConversationIdChange(result.conversationId)
+
+val reply = result.reply
 
                                             messages.add(
                                                 RaneMessage(
