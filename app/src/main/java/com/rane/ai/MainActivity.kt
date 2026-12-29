@@ -638,8 +638,11 @@ MaterialTheme(
                 },
                 conversationId = conversationId,
                 onConversationIdChange = {
-                    conversationId = it
-                },
+    conversationId = it
+    preferences.edit()
+        .putString("conversation_id", it)
+        .apply()
+},
                 messages = messages,
                 inputText = inputText,
                 onInputChange = {
