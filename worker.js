@@ -102,7 +102,16 @@ async function handleChat(request, env) {
     ORDER BY created_at DESC
     LIMIT 20
   `).bind(conversationId).all();
+  const savedMemory = await db.prepare(`
+    SELECT memory_key, memory_value
+    FROM user_memory
+    WHERE user_id = ?
+    ORDER BY updated_at DESC
+  `).bind(userId).all();
 
+  const memoryContext = (savedMemory.results || [])
+    .map(item => `${item.memory_key}: ${item.memory_value}`)
+    .join("\n");
   const messages = (history.results || [])
     .reverse()
     .map(item => ({
