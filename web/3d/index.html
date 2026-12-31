@@ -404,9 +404,28 @@ function animate(){
  const t=clock.getElapsedTime();
 
  if(rotating)robot.rotation.y=Math.sin(t*0.35)*0.20;
+if (currentEmotion === "happy") {
+    head.rotation.z = Math.sin(t * 2) * 0.04;
+    head.rotation.x = -0.04;
+}
+else if (currentEmotion === "thinking") {
+    head.rotation.z = 0.12;
+    head.rotation.x = 0.06;
+}
+else if (currentEmotion === "surprised") {
+    head.rotation.z = 0;
+    head.rotation.x = -0.12;
+}
+else if (currentEmotion === "serious") {
+    head.rotation.z = 0;
+    head.rotation.x = 0;
+}
+else {
+    head.rotation.z = 0;
+    head.rotation.x = Math.sin(t * 0.9) * 0.025;
+}
 
- head.rotation.y=Math.sin(t*0.7)*0.06;
- head.rotation.x=Math.sin(t*0.9)*0.025;
+head.rotation.y = Math.sin(t * 0.7) * 0.06;
 
  arms[0].rotation.z=Math.sin(t*1.1)*0.035;
  arms[1].rotation.z=-Math.sin(t*1.1)*0.035;
