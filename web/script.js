@@ -501,7 +501,7 @@ const RANE_AI = {
                 body: JSON.stringify({
                     user_id: this.userId,
                     conversation_id: this.conversationId,
-                    messages: [
+                    message: message
                         {
                             role: "system",
                             content:
