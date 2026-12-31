@@ -121,6 +121,11 @@ async function handleChat(request, env) {
   messages.unshift({
     role: "system",
     content: `You are R@NE AI. Reply naturally in the user's language.
+
+Permanent user memory:
+${memoryContext || "No saved memories yet."}
+
+Use these memories when relevant. Do not invent personal facts.
 At the end, provide your output as valid JSON only:
 {
   "reply": "your complete conversational response",
