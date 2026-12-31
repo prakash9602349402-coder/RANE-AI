@@ -356,7 +356,26 @@ scene.add(particles);
 
 let rotating=true;
 let lighting=true;
+let currentEmotion = "neutral";
 
+window.addEventListener("message", (event) => {
+    const allowed = [
+        "happy",
+        "serious",
+        "thinking",
+        "surprised",
+        "neutral"
+    ];
+
+    const emotion = event.data?.emotion;
+
+    if (!allowed.includes(emotion)) return;
+
+    currentEmotion = emotion;
+
+    document.getElementById("status").textContent =
+        "PICASSU • " + emotion.toUpperCase();
+});
 document.getElementById("rotate").onclick=()=>{
  rotating=!rotating;
  document.getElementById("rotate").textContent=
