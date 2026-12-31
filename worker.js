@@ -109,7 +109,19 @@ async function handleChat(request, env) {
       role: item.role,
       content: item.content
     }));
-
+  messages.unshift({
+    role: "system",
+    content: `You are R@NE AI. Reply naturally in the user's language.
+At the end, provide your output as valid JSON only:
+{
+  "reply": "your complete conversational response",
+  "emotion": "happy"
+}
+Choose exactly one emotion:
+happy, serious, thinking, surprised, neutral.
+Choose the emotion that best matches the meaning and tone of your reply.
+Do not claim to experience real emotions.`
+  });
   messages.push({
     role: "user",
     content: message
