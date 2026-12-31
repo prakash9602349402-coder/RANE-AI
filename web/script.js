@@ -502,15 +502,7 @@ const RANE_AI = {
                     user_id: this.userId,
                     conversation_id: this.conversationId,
                     message: message
-                        {
-                            role: "system",
-                            content:
-                                "आप R@NE AI हैं। आपके निर्माता प्रकाश राणे हैं। " +
-                                "हमेशा विनम्र, स्पष्ट और उपयोगी उत्तर दें। " +
-                                "उपयोगकर्ता से सम्मानपूर्वक हिंदी में बात करें।"
-                        },
-                        ...this.conversation.slice(-18)
-                    ]
+                
                 })
             });
 
