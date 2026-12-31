@@ -530,7 +530,24 @@ const RANE_AI = {
             ) {
                 throw new Error("AI से खाली जवाब मिला।");
             }
+const allowedEmotions = [
+    "happy",
+    "serious",
+    "thinking",
+    "surprised",
+    "neutral"
+];
 
+const emotion = allowedEmotions.includes(response.emotion)
+    ? response.emotion
+    : "neutral";
+
+const avatarFrame = document.getElementById("picassu3D");
+
+avatarFrame?.contentWindow?.postMessage(
+    { emotion: emotion },
+    "*"
+);
             this.conversation.push({
                 role: "assistant",
                 content: response.reply
