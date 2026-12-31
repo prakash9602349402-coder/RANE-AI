@@ -1,9 +1,10 @@
+
 <!DOCTYPE html>
 <html lang="hi">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>R@NE AI | PICASSU 3D</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>R@NE AI - PICASSU Advanced 3D</title>
 
 <style>
 *{box-sizing:border-box}
@@ -12,27 +13,27 @@ body{
  background:#080c18;color:white;
  font-family:Arial,sans-serif;
 }
-#scene{width:100vw;height:100vh;display:block}
-.panel{
- position:fixed;left:0;right:0;bottom:20px;
- display:flex;justify-content:center;gap:10px;
- flex-wrap:wrap;padding:12px;
-}
-button{
- background:#171e32;color:#35d6e8;
- border:1px solid #35d6e8;
- border-radius:12px;padding:12px 18px;
- font-size:14px;
-}
-.heading{
- position:fixed;top:20px;width:100%;
+canvas{display:block}
+.header{
+ position:fixed;top:18px;width:100%;
  text-align:center;pointer-events:none;
 }
-.heading h2{color:#35d6e8;margin:0}
-.heading p{color:#aab5d0;font-size:13px}
+.header h1{margin:0;color:#35d6e8;font-size:28px}
+.header p{color:#aab5d0;font-size:13px}
 #status{
- position:fixed;top:95px;width:100%;
+ position:fixed;top:88px;width:100%;
  text-align:center;color:#35d6e8;font-size:12px;
+}
+.controls{
+ position:fixed;bottom:20px;width:100%;
+ display:flex;justify-content:center;
+ gap:9px;flex-wrap:wrap;padding:8px;
+}
+button{
+ color:#35d6e8;background:#171e32;
+ border:1px solid #35d6e8;
+ border-radius:12px;padding:12px 15px;
+ font-size:13px;
 }
 </style>
 
@@ -47,12 +48,13 @@ button{
 </head>
 
 <body>
-<div class="heading">
- <h2>R@NE AI</h2>
- <p>PICASSU • 3D AVATAR CORE</p>
+<div class="header">
+ <h1>R@NE AI</h1>
+ <p>PICASSU • ADVANCED HUMANOID</p>
 </div>
-<div id="status">3D SYSTEM INITIALIZING...</div>
-<div class="panel">
+<div id="status">PICASSU SYSTEM INITIALIZING...</div>
+
+<div class="controls">
  <button id="rotate">ROTATION: ON</button>
  <button id="light">LIGHT: ON</button>
  <button id="reset">RESET VIEW</button>
@@ -65,12 +67,12 @@ import {OrbitControls} from
 
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x080c18);
-scene.fog=new THREE.Fog(0x080c18,12,28);
+scene.fog=new THREE.Fog(0x080c18,12,25);
 
 const camera=new THREE.PerspectiveCamera(
- 45,innerWidth/innerHeight,0.1,100
+ 38,innerWidth/innerHeight,0.1,100
 );
-camera.position.set(0,2.1,8.5);
+camera.position.set(0,2.7,9.5);
 
 const renderer=new THREE.WebGLRenderer({
  antialias:true,alpha:false
@@ -78,138 +80,251 @@ const renderer=new THREE.WebGLRenderer({
 renderer.setSize(innerWidth,innerHeight);
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 renderer.shadowMap.enabled=true;
-renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure=1.25;
 document.body.appendChild(renderer.domElement);
-renderer.domElement.id="scene";
 
 const controls=new OrbitControls(camera,renderer.domElement);
 controls.enableDamping=true;
-controls.target.set(0,1.5,0);
-controls.minDistance=4;
-controls.maxDistance=12;
+controls.target.set(0,2.25,0);
+controls.minDistance=5;
+controls.maxDistance=13;
 controls.maxPolarAngle=Math.PI*0.85;
 
 scene.add(new THREE.HemisphereLight(0x9bbcff,0x151020,2));
 
 const keyLight=new THREE.DirectionalLight(0xffffff,3);
-keyLight.position.set(4,7,5);
-keyLight.castShadow=true;
+keyLight.position.set(4,7,6);
 scene.add(keyLight);
 
-const cyanLight=new THREE.PointLight(0x35d6e8,30,10);
-cyanLight.position.set(-3,2,2);
+const cyanLight=new THREE.PointLight(0x35d6e8,35,12);
+cyanLight.position.set(-3,3,3);
 scene.add(cyanLight);
 
-const purpleLight=new THREE.PointLight(0x7545ff,25,10);
-purpleLight.position.set(3,2,-2);
+const purpleLight=new THREE.PointLight(0x7545ff,25,12);
+purpleLight.position.set(3,2,-3);
 scene.add(purpleLight);
 
 const robot=new THREE.Group();
 scene.add(robot);
 
-const metal=new THREE.MeshStandardMaterial({
- color:0x28364c,metalness:0.85,roughness:0.25
+const armor=new THREE.MeshStandardMaterial({
+ color:0x34465e,metalness:0.88,roughness:0.24
 });
 const dark=new THREE.MeshStandardMaterial({
- color:0x101827,metalness:0.7,roughness:0.3
+ color:0x111a2b,metalness:0.8,roughness:0.3
+});
+const silver=new THREE.MeshStandardMaterial({
+ color:0xa9c5d8,metalness:0.9,roughness:0.2
 });
 const cyan=new THREE.MeshStandardMaterial({
  color:0x35d6e8,emissive:0x087b91,
- emissiveIntensity:2,metalness:0.4,roughness:0.2
+ emissiveIntensity:2.2,metalness:0.5,roughness:0.2
 });
-const white=new THREE.MeshStandardMaterial({
- color:0xd9eaff,metalness:0.7,roughness:0.2
+const black=new THREE.MeshStandardMaterial({
+ color:0x020711,metalness:0.6,roughness:0.18
 });
 
-function sphere(parent,mat,pos,scale){
+function ball(parent,mat,pos,size){
  const m=new THREE.Mesh(
   new THREE.SphereGeometry(1,32,24),mat
  );
  m.position.set(...pos);
- m.scale.set(...scale);
+ m.scale.set(...size);
  m.castShadow=true;
+ m.receiveShadow=true;
  parent.add(m);
  return m;
 }
 
-function box(parent,mat,pos,size,round=false){
- const geo=round
- ?new THREE.CylinderGeometry(size[0],size[0],size[1],32)
- :new THREE.BoxGeometry(...size);
- const m=new THREE.Mesh(geo,mat);
+function block(parent,mat,pos,size){
+ const m=new THREE.Mesh(
+  new THREE.BoxGeometry(...size),mat
+ );
  m.position.set(...pos);
  m.castShadow=true;
  parent.add(m);
  return m;
 }
 
-// शरीर
-box(robot,metal,[0,1.45,0],[1.35,1.45,0.65]);
-box(robot,dark,[0,1.48,0.36],[0.95,0.85,0.12]);
+function cylinder(parent,mat,pos,r1,r2,height){
+ const m=new THREE.Mesh(
+  new THREE.CylinderGeometry(r1,r2,height,32),
+  mat
+ );
+ m.position.set(...pos);
+ m.castShadow=true;
+ parent.add(m);
+ return m;
+}
 
-// छाती का ऊर्जा केंद्र
-sphere(robot,cyan,[0,1.55,0.47],[0.19,0.19,0.08]);
+function link(parent,mat,a,b,r){
+ const start=new THREE.Vector3(...a);
+ const end=new THREE.Vector3(...b);
+ const direction=new THREE.Vector3().subVectors(end,start);
+ const m=new THREE.Mesh(
+  new THREE.CylinderGeometry(r,r,direction.length(),24),
+  mat
+ );
+ m.position.copy(start).add(end).multiplyScalar(0.5);
+ m.quaternion.setFromUnitVectors(
+  new THREE.Vector3(0,1,0),direction.normalize()
+ );
+ m.castShadow=true;
+ parent.add(m);
+ return m;
+}
+
+// धड़ और छाती
+const torso=new THREE.Group();
+torso.position.y=1.7;
+robot.add(torso);
+
+ball(torso,armor,[0,0.15,0],[1.0,1.12,0.48]);
+ball(torso,dark,[0,0.12,0.36],[0.79,0.87,0.20]);
+
+// छाती का कवच
+ball(torso,silver,[-0.48,0.38,0.42],[0.40,0.52,0.12]);
+ball(torso,silver,[0.48,0.38,0.42],[0.40,0.52,0.12]);
+
+ball(torso,armor,[0,0.65,0.42],[0.48,0.30,0.14]);
+ball(torso,armor,[0,-0.43,0.40],[0.68,0.27,0.13]);
+
+// ऊर्जा कोर
+ball(torso,black,[0,0.12,0.59],[0.34,0.34,0.10]);
+ball(torso,cyan,[0,0.12,0.69],[0.23,0.23,0.07]);
+ball(torso,silver,[0,0.12,0.75],[0.08,0.08,0.035]);
+
+// छाती की डिजिटल लाइनें
+for(const side of [-1,1]){
+ const line=block(
+  torso,cyan,[side*0.55,0.05,0.53],[0.035,0.34,0.035]
+ );
+ line.rotation.z=side*0.18;
+}
+
+// कमर का कवच
+ball(robot,dark,[0,0.85,0],[0.72,0.34,0.42]);
+ball(robot,armor,[0,0.75,0.32],[0.65,0.20,0.16]);
 
 // गर्दन
-box(robot,dark,[0,2.28,0],[0.38,0.35,0.35]);
+cylinder(robot,dark,[0,2.92,0],0.25,0.30,0.35);
+ball(robot,cyan,[0,2.91,0.27],[0.12,0.10,0.08]);
 
-// सिर
+// सिर का घूमने वाला भाग
 const head=new THREE.Group();
-head.position.set(0,2.9,0);
+head.position.set(0,3.65,0);
 robot.add(head);
 
-sphere(head,metal,[0,0,0],[0.88,0.75,0.68]);
-box(head,dark,[0,-0.08,0.55],[1.3,0.58,0.2]);
+ball(head,armor,[0,0,0],[0.83,0.78,0.67]);
+ball(head,dark,[0,-0.05,0.47],[0.70,0.48,0.25]);
+
+// चेहरे का फ्रंट पैनल
+ball(head,black,[0,-0.03,0.65],[0.61,0.34,0.12]);
 
 // आँखें
-sphere(head,cyan,[-0.32,0.02,0.67],[0.16,0.11,0.07]);
-sphere(head,cyan,[0.32,0.02,0.67],[0.16,0.11,0.07]);
+const eyes=[];
+for(const side of [-1,1]){
+ const eye=ball(
+  head,cyan,[side*0.29,0.02,0.76],[0.19,0.105,0.07]
+ );
+ eyes.push(eye);
+}
 
-// माथे का निशान
-sphere(head,white,[0,0.48,0.61],[0.09,0.09,0.05]);
+// माथे का सेंसर
+ball(head,silver,[0,0.52,0.55],[0.13,0.13,0.09]);
+ball(head,cyan,[0,0.52,0.63],[0.065,0.065,0.04]);
 
-// कान
-sphere(head,cyan,[-0.88,0,0],[0.15,0.22,0.2]);
-sphere(head,cyan,[0.88,0,0],[0.15,0.22,0.2]);
+// मुँह की डिजिटल ग्रिल
+for(let i=0;i<5;i++){
+ block(
+  head,cyan,[-0.20+i*0.10,-0.27,0.765],
+  [0.035,0.035,0.025]
+ );
+}
 
-// हाथ
+// कान और साइड सेंसर
+for(const side of [-1,1]){
+ ball(head,dark,[side*0.83,0,0],[0.18,0.30,0.28]);
+ ball(head,cyan,[side*0.94,0,0.02],[0.08,0.17,0.13]);
+}
+
+// हाथों के अलग-अलग जोड़
 const arms=[];
+
 for(const side of [-1,1]){
  const arm=new THREE.Group();
- arm.position.set(side*0.85,1.95,0);
+ arm.position.set(side*0.92,2.35,0);
  robot.add(arm);
- box(arm,metal,[side*0.22,-0.35,0],[0.38,0.8,0.4]);
- sphere(arm,dark,[side*0.22,-0.82,0],[0.24,0.24,0.24]);
- sphere(arm,cyan,[side*0.22,-1.02,0.05],[0.18,0.12,0.16]);
+
+ // कंधा
+ ball(arm,armor,[0,0,0],[0.40,0.43,0.42]);
+ ball(arm,cyan,[side*0.06,0,0.37],[0.14,0.14,0.07]);
+
+ // ऊपरी बाजू
+ link(arm,armor,[0,-0.20,0],[side*0.10,-0.82,0],0.21);
+
+ // कोहनी
+ ball(arm,dark,[side*0.10,-0.85,0],[0.25,0.24,0.25]);
+ ball(arm,cyan,[side*0.10,-0.85,0.23],[0.09,0.09,0.06]);
+
+ // निचली बाजू
+ link(
+  arm,armor,[side*0.10,-0.98,0],
+  [side*0.16,-1.55,0.05],0.17
+ );
+
+ // कलाई
+ ball(arm,silver,[side*0.16,-1.58,0.05],[0.20,0.14,0.19]);
+
+ // हथेली
+ ball(arm,armor,[side*0.16,-1.82,0.10],[0.23,0.24,0.13]);
+
+ // चार उँगलियाँ
+ for(let i=0;i<4;i++){
+  const x=side*0.16+(i-1.5)*0.105;
+  link(
+   arm,silver,[x,-1.94,0.12],
+   [x,-2.16+(Math.abs(i-1.5)*0.035),0.12],0.035
+  );
+  ball(
+   arm,cyan,[x,-2.16+(Math.abs(i-1.5)*0.035),0.12],
+   [0.04,0.045,0.04]
+  );
+ }
+
+ // अंगूठा
+ link(
+  arm,armor,[side*0.36,-1.78,0.10],
+  [side*0.46,-1.95,0.12],0.07
+ );
+
  arms.push(arm);
 }
 
-// कमर और पैर
-box(robot,dark,[0,0.62,0],[0.8,0.35,0.5]);
+// पीठ पर ऊर्जा पैक
+ball(robot,dark,[0,2.0,-0.48],[0.58,0.75,0.24]);
 for(const side of [-1,1]){
- box(robot,metal,[side*0.34,0.12,0],[0.38,0.75,0.4]);
- box(robot,dark,[side*0.34,-0.3,0.15],[0.48,0.2,0.7]);
+ ball(robot,cyan,[side*0.38,2.0,-0.68],[0.09,0.35,0.07]);
 }
 
-// ऊर्जा की घूमती हुई रिंग
+// कमर के चारों ओर ऊर्जा रिंग
 const rings=[];
 for(let i=0;i<3;i++){
  const ring=new THREE.Mesh(
-  new THREE.TorusGeometry(1.65+i*0.28,0.018,12,120),
+  new THREE.TorusGeometry(1.65+i*0.24,0.018,12,120),
   new THREE.MeshBasicMaterial({
-   color:i%2?0x7545ff:0x35d6e8,
+   color:i===1?0x7545ff:0x35d6e8,
    transparent:true,opacity:0.65
   })
  );
- ring.position.y=1.5;
- ring.rotation.x=Math.PI/2+(i*0.3);
+ ring.position.y=2.0;
+ ring.rotation.x=Math.PI/2+(i*0.25);
  scene.add(ring);
  rings.push(ring);
 }
 
-// जमीन
+// डिजिटल जमीन
 const floor=new THREE.Mesh(
  new THREE.CircleGeometry(5,80),
  new THREE.MeshStandardMaterial({
@@ -217,20 +332,18 @@ const floor=new THREE.Mesh(
  })
 );
 floor.rotation.x=-Math.PI/2;
-floor.position.y=-0.43;
-floor.receiveShadow=true;
+floor.position.y=-0.15;
 scene.add(floor);
 
-// छोटे डिजिटल कण
-const particleGeo=new THREE.BufferGeometry();
-const particleCount=350;
-const positions=new Float32Array(particleCount*3);
-
-for(let i=0;i<particleCount;i++){
- positions[i*3]=(Math.random()-0.5)*12;
- positions[i*3+1]=Math.random()*7-1;
- positions[i*3+2]=(Math.random()-0.5)*8;
+// तारों जैसे कण
+const count=400;
+const positions=new Float32Array(count*3);
+for(let i=0;i<count;i++){
+ positions[i*3]=(Math.random()-0.5)*13;
+ positions[i*3+1]=Math.random()*8-1;
+ positions[i*3+2]=(Math.random()-0.5)*9;
 }
+const particleGeo=new THREE.BufferGeometry();
 particleGeo.setAttribute(
  "position",new THREE.BufferAttribute(positions,3)
 );
@@ -254,15 +367,15 @@ document.getElementById("rotate").onclick=()=>{
 document.getElementById("light").onclick=()=>{
  lighting=!lighting;
  keyLight.intensity=lighting?3:0.3;
- cyanLight.intensity=lighting?30:0;
+ cyanLight.intensity=lighting?35:0;
  purpleLight.intensity=lighting?25:0;
  document.getElementById("light").textContent=
  "LIGHT: "+(lighting?"ON":"OFF");
 };
 
 document.getElementById("reset").onclick=()=>{
- camera.position.set(0,2.1,8.5);
- controls.target.set(0,1.5,0);
+ camera.position.set(0,2.7,9.5);
+ controls.target.set(0,2.25,0);
  controls.update();
 };
 
@@ -272,23 +385,31 @@ function animate(){
  requestAnimationFrame(animate);
  const t=clock.getElapsedTime();
 
- if(rotating)robot.rotation.y=Math.sin(t*0.35)*0.25;
+ if(rotating)robot.rotation.y=Math.sin(t*0.35)*0.20;
 
- head.position.y=2.9+Math.sin(t*1.5)*0.035;
+ head.rotation.y=Math.sin(t*0.7)*0.06;
+ head.rotation.x=Math.sin(t*0.9)*0.025;
 
- arms[0].rotation.z=Math.sin(t*1.2)*0.035;
- arms[1].rotation.z=-Math.sin(t*1.2)*0.035;
+ arms[0].rotation.z=Math.sin(t*1.1)*0.035;
+ arms[1].rotation.z=-Math.sin(t*1.1)*0.035;
 
- rings.forEach((r,i)=>{
-  r.rotation.z=t*(i%2?0.25:-0.25);
+ eyes.forEach((eye,i)=>{
+  eye.scale.y=0.105+Math.sin(t*2+i)*0.008;
  });
 
- particles.rotation.y=t*0.015;
- cyanLight.intensity=lighting?28+Math.sin(t*2)*5:0;
+ rings.forEach((ring,i)=>{
+  ring.rotation.z=t*(i%2?0.25:-0.25);
+ });
+
+ particles.rotation.y=t*0.012;
+
+ if(lighting)
+  cyanLight.intensity=35+Math.sin(t*2)*5;
 
  controls.update();
  renderer.render(scene,camera);
 }
+
 animate();
 
 addEventListener("resize",()=>{
@@ -298,8 +419,7 @@ addEventListener("resize",()=>{
 });
 
 document.getElementById("status").textContent=
-"PICASSU 3D CORE • ONLINE";
+"PICASSU ADVANCED 3D • ONLINE";
 </script>
 </body>
 </html>
-
