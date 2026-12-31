@@ -246,7 +246,8 @@ Do not claim to experience real emotions.`
     success: true,
     user_id: userId,
     conversation_id: conversationId,
-    reply
+    reply,
+emotion
   });
 }
 
