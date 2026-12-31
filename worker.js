@@ -173,7 +173,38 @@ Do not claim to experience real emotions.`
     }, 502);
   }
 
-  const reply = aiData.choices?.[0]?.message?.content;
+  const rawContent = aiData.choices?.[0]?.message?.content || "";
+
+  let reply = rawContent;
+  let emotion = "neutral";
+
+  try {
+    const cleaned = rawContent
+      .replace(/^```json\s*/i, "")
+      .replace(/^```\s*/i, "")
+      .replace(/\s*```$/, "")
+      .trim();
+
+    const result = JSON.parse(cleaned);
+
+    if (typeof result.reply === "string" && result.reply.trim()) {
+      reply = result.reply.trim();
+    }
+
+    const allowedEmotions = [
+      "happy",
+      "serious",
+      "thinking",
+      "surprised",
+      "neutral"
+    ];
+
+    if (allowedEmotions.includes(result.emotion)) {
+      emotion = result.emotion;
+    }
+  } catch {
+    emotion = "neutral";
+  }
 
   if (typeof reply !== "string" || !reply.trim()) {
     return json({
