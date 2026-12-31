@@ -118,7 +118,7 @@ async function handleChat(request, env) {
       role: item.role,
       content: item.content
     }));
-  messages.unshift({
+    messages.unshift({
     role: "system",
 Use these memories when relevant. Do not invent personal facts.
 content: `You are R@NE AI. Reply naturally in the user's language.
