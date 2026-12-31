@@ -129,7 +129,25 @@ const RANE_AI = {
                     + नया चैट
                 </button>
             </div>
-
+<div style="
+    width:100%;
+    height:420px;
+    margin-bottom:15px;
+    overflow:hidden;
+    border:1px solid #35d6e8;
+    border-radius:14px;
+">
+    <iframe
+        id="picassu3D"
+        src="/3d/"
+        title="PICASSU 3D Avatar"
+        style="
+            width:100%;
+            height:100%;
+            border:0;
+        "
+    ></iframe>
+</div>
             <div id="chatHistory" style="
                 margin-bottom:14px;
                 padding:10px;
