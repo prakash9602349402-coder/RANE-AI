@@ -199,12 +199,7 @@ Never invent memories.`
   }
 
   const rawContent = aiData.choices?.[0]?.message?.content || "";
-
   let reply = rawContent;
-  let emotion = "neutral";
-
-  try {
-      let reply = rawContent;
   let emotion = "neutral";
   let memories = [];
 
@@ -239,9 +234,14 @@ Never invent memories.`
   } catch {
     emotion = "neutral";
   }
+
+  if (typeof reply !== "string" || !reply.trim()) {
+    return json({
       success: false,
       error: "AI returned an empty response",
       conversation_id: conversationId
+    }, 502);
+  }
     }, 502);
   }
 
