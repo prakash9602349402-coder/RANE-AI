@@ -242,9 +242,6 @@ Never invent memories.`
       conversation_id: conversationId
     }, 502);
   }
-    }, 502);
-  }
-
   await db.prepare(`
     INSERT INTO messages
       (message_id, conversation_id, role, content)
