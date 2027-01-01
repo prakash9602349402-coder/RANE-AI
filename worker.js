@@ -309,8 +309,9 @@ Never invent memories.`
     success: true,
     user_id: userId,
     conversation_id: conversationId,
-    reply,
-emotion
+      reply,
+    emotion,
+    saved_memory_count: savedMemoryCount
   });
 }
 
