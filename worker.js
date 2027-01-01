@@ -242,6 +242,41 @@ Never invent memories.`
       conversation_id: conversationId
     }, 502);
   }
+    let savedMemoryCount = 0;
+
+  for (const item of memories) {
+    const key = String(item?.key || "").trim().toLowerCase();
+    const value = String(item?.value || "").trim();
+
+    const allowedKey =
+      key === "name" ||
+      key === "language" ||
+      key === "communication_style" ||
+      /^preference_[a-z0-9_]+$/.test(key) ||
+      /^interest_[a-z0-9_]+$/.test(key) ||
+      /^project_[a-z0-9_]+$/.test(key);
+
+    if (!allowedKey || !value || value.length > 300) {
+      continue;
+    }
+
+    await db.prepare(`
+      INSERT INTO user_memory
+        (memory_id, user_id, memory_key, memory_value)
+      VALUES (?, ?, ?, ?)
+      ON CONFLICT(user_id, memory_key)
+      DO UPDATE SET
+        memory_value = excluded.memory_value,
+        updated_at = CURRENT_TIMESTAMP
+    `).bind(
+      makeId("mem"),
+      userId,
+      key,
+      value
+    ).run();
+
+    savedMemoryCount++;
+  }
   await db.prepare(`
     INSERT INTO messages
       (message_id, conversation_id, role, content)
