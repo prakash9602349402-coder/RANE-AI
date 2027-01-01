@@ -204,6 +204,11 @@ Never invent memories.`
   let emotion = "neutral";
 
   try {
+      let reply = rawContent;
+  let emotion = "neutral";
+  let memories = [];
+
+  try {
     const cleaned = rawContent
       .replace(/^```json\s*/i, "")
       .replace(/^```\s*/i, "")
@@ -227,12 +232,13 @@ Never invent memories.`
     if (allowedEmotions.includes(result.emotion)) {
       emotion = result.emotion;
     }
+
+    if (Array.isArray(result.memories)) {
+      memories = result.memories;
+    }
   } catch {
     emotion = "neutral";
   }
-
-  if (typeof reply !== "string" || !reply.trim()) {
-    return json({
       success: false,
       error: "AI returned an empty response",
       conversation_id: conversationId
