@@ -267,9 +267,13 @@ if (nameMatch) {
       /^interest_[a-z0-9_]+$/.test(key) ||
       /^project_[a-z0-9_]+$/.test(key);
 
-    if (!allowedKey || !value || value.length > 300) {
-      continue;
-    }
+    const invalidName =
+  key === "name" &&
+  /^(क्या|कौन|किसका|किसकी|किसके|unknown|not sure)\s*[.!?।]?$/i.test(value);
+
+if (!allowedKey || !value || value.length > 300 || invalidName) {
+  continue;
+}
 
     await db.prepare(`
       INSERT INTO user_memory
