@@ -243,7 +243,18 @@ Never invent memories.`
     }, 502);
   }
     let savedMemoryCount = 0;
+const nameMatch = message.match(
+  /(?:मेरा नाम|my name is)\s+([^,।.!?\n]+?)(?:\s+(?:है|हूँ|हूं|हैं)|[,।.!?\n]|$)/i
+);
 
+if (nameMatch) {
+  memories = memories.filter(item => item?.key !== "name");
+
+  memories.push({
+    key: "name",
+    value: nameMatch[1].trim()
+  });
+}
   for (const item of memories) {
     const key = String(item?.key || "").trim().toLowerCase();
     const value = String(item?.value || "").trim();
