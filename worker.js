@@ -244,7 +244,7 @@ Never invent memories.`
   }
     let savedMemoryCount = 0;
 const nameMatch = message.match(
-  /(?:मेरा नाम|my name is)\s+([^,।.!?\n]+?)(?:\s+(?:है|हूँ|हूं|हैं)|[,।.!?\n]|$)/i
+  /^\s*(?:मेरा नाम|my name is)\s+(?!क्या\b)([^,।.!?\n]+?)(?:\s+(?:है|हूँ|हूं|हैं)|[,।.!?\n]|$)/i
 );
 
 if (nameMatch) {
