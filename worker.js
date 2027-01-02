@@ -480,7 +480,100 @@ export default {
       ) {
         return await handleMessages(request, env);
       }
+      if (
+        path === "/api/pair/create" &&
+        request.method === "POST"
+      ) {
+        const body = await readBody(request);
+        const userId = String(body?.user_id || "").trim();
 
+        if (!userId || !env.DB) {
+          return json({ success: false, error: "Invalid request" }, 400);
+        }
+
+        const user = await env.DB.prepare(
+          "SELECT user_id FROM users WHERE user_id = ?"
+        ).bind(userId).first();
+
+        if (!user) {
+          return json({ success: false, error: "User not found" }, 404);
+        }
+
+        const random = new Uint32Array(1);
+        crypto.getRandomValues(random);
+
+        const code = String(random[0] % 100000000).padStart(8, "0");
+
+        const digest = await crypto.subtle.digest(
+          "SHA-256",
+          new TextEncoder().encode(code)
+        );
+
+        const codeHash = Array.from(new Uint8Array(digest))
+          .map(b => b.toString(16).padStart(2, "0"))
+          .join("");
+
+        const expiresAt = Date.now() + 5 * 60 * 1000;
+
+        await env.DB.prepare(`
+          INSERT INTO device_pairings
+          (pairing_id, code_hash, user_id, expires_at)
+          VALUES (?, ?, ?, ?)
+        `).bind(
+          makeId("pair"),
+          codeHash,
+          userId,
+          expiresAt
+        ).run();
+
+        return json({
+          success: true,
+          code,
+          expires_at: expiresAt
+        });
+      }
+
+      if (
+        path === "/api/pair/redeem" &&
+        request.method === "POST"
+      ) {
+        const body = await readBody(request);
+        const code = String(body?.code || "").trim();
+
+        if (!/^\d{8}$/.test(code) || !env.DB) {
+          return json({ success: false, error: "Invalid code" }, 400);
+        }
+
+        const digest = await crypto.subtle.digest(
+          "SHA-256",
+          new TextEncoder().encode(code)
+        );
+
+        const codeHash = Array.from(new Uint8Array(digest))
+          .map(b => b.toString(16).padStart(2, "0"))
+          .join("");
+
+        const pairing = await env.DB.prepare(`
+          UPDATE device_pairings
+          SET used_at = ?
+          WHERE code_hash = ?
+          AND used_at IS NULL
+          AND expires_at > ?
+          RETURNING user_id
+        `).bind(Date.now(), codeHash, Date.now()).first();
+
+        if (!pairing) {
+          return json({
+            success: false,
+            error: "Code invalid, expired or already used"
+          }, 400);
+        }
+
+        return json({
+          success: true,
+          user_id: pairing.user_id
+        });
+      }
       if (
         path === "/api/users" &&
         request.method === "POST"
