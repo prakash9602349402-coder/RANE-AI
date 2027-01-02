@@ -243,6 +243,9 @@ Never invent memories.`
     }, 502);
   }
     let savedMemoryCount = 0;
+  memories = memories.filter(
+  item => String(item?.key || "").trim().toLowerCase() !== "name"
+);
 const nameMatch = message.match(
   /^\s*(?:मेरा नाम|my name is)\s+(?!क्या\b)([^,।.!?\n]+?)(?:\s+(?:है|हूँ|हूं|हैं)|[,।.!?\n]|$)/i
 );
